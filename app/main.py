@@ -102,14 +102,12 @@ def load_data(max_samples=100):
     return None
 
 
-def plot_wafer(wafer_map, size=(1.5, 1.5)):
-    """Plot a wafer map - small size for grid display"""
-    fig, ax = plt.subplots(figsize=size, dpi=50)
+def plot_wafer(wafer_map, size=(0.75, 0.75)):
+    """Plot a wafer map - very small size for compact grid display"""
+    fig, ax = plt.subplots(figsize=size, dpi=80)
     ax.imshow(wafer_map, cmap='hot', interpolation='nearest')
     ax.axis('off')
-    ax.margins(0)
-    plt.tight_layout(pad=0)
-    plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    ax.set_position([0, 0, 1, 1])  # Remove all margins
     return fig
 
 
@@ -358,17 +356,15 @@ if "Edit Knowledge Base" in tab_pages:
             with col_c:
                 pass  # Empty column for spacing
             
-            # Auto-calculate optimal columns based on sample count
-            if num_samples <= 5:
-                cols_per_row = 5
-            elif num_samples <= 10:
+            # Auto-calculate optimal columns based on sample count (more columns for compact display)
+            if num_samples <= 10:
                 cols_per_row = 5
             elif num_samples <= 20:
-                cols_per_row = 5
+                cols_per_row = 6
             elif num_samples <= 30:
-                cols_per_row = 6
+                cols_per_row = 7
             else:
-                cols_per_row = 6
+                cols_per_row = 8
             
             # Try to load samples from labeled data first
             if DATA_PATH.exists():
@@ -420,8 +416,8 @@ if "Edit Knowledge Base" in tab_pages:
                                     if sample_idx < num_to_show:
                                         with cols[col_idx]:
                                             fig = plot_wafer(X_data[sample_indices[sample_idx]])
-                                            st.pyplot(fig, use_container_width=False)
-                                            st.caption(f"Sample {sample_idx+1}")
+                                            # Use custom HTML to reduce spacing
+                                            st.pyplot(fig, use_container_width=True)
                                             plt.close(fig)
                             
                             st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
