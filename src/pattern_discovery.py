@@ -441,6 +441,7 @@ class WaferPatternDiscovery:
         instance.cluster_profiles = model_data['cluster_profiles']
         instance.features_pca = model_data['features_pca']
         instance.stored_features = model_data.get('stored_features')
+        instance.cluster_labels = model_data.get('cluster_labels')  # Load cluster assignments
         instance.pattern_knowledge = model_data.get('pattern_knowledge')
         instance.features_fitted = True
         

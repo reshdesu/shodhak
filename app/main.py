@@ -157,32 +157,14 @@ def map_clusters_to_labels(_model, model_path_str):
     X_data = full_data.get('X_train', full_data.get('X_test'))
     y_data = full_data.get('y_train', full_data.get('y_test'))
     
-    # Use stored features if available (much faster!)
-    if _model.stored_features is not None:
-        # Stored features already computed during training
-        features_scaled = _model.stored_features
-        cluster_assignments = []
-        
-        # Find nearest cluster center for each wafer
-        for feat in features_scaled:
-            distances = np.linalg.norm(features_scaled - feat, axis=1)
-            # Get cluster assignment from training
-            cluster_assignments.append(0)  # Placeholder
-        
-        # Better approach: use the labels from training directly
-        # Get cluster labels from OPTICS clustering result
-        from sklearn.cluster import OPTICS
-        clusterer_temp = OPTICS(min_samples=_model.min_samples, xi=_model.xi)
-        cluster_assignments = clusterer_temp.fit_predict(features_scaled)
+    # Use saved cluster labels from training (instant!)
+    if hasattr(_model, 'cluster_labels') and _model.cluster_labels is not None:
+        cluster_assignments = _model.cluster_labels
     else:
-        # Extract features (slower fallback)
-        features = []
-        for wafer in X_data:
-            features.append(extract_spatial_features(wafer))
-        features = np.array(features)
-        
-        features_scaled = _model.scaler.transform(features)
-        cluster_assignments = OPTICS(min_samples=_model.min_samples, xi=_model.xi).fit_predict(features_scaled)
+        # Fallback: re-cluster (slow, only for old models)
+        st.warning("Old model format - retrain model for faster performance")
+        from sklearn.cluster import OPTICS
+        cluster_assignments = OPTICS(min_samples=_model.min_samples, xi=_model.xi).fit_predict(_model.stored_features)
     
     # Map clusters to labels
     class_mapping = get_class_mapping()
