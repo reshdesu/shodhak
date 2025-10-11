@@ -467,17 +467,35 @@ if "Edit Knowledge Base" in tab_pages:
                                                              num_to_show, 
                                                              replace=False)
                             
-                            # Display in grid
-                            rows = (num_to_show + cols_per_row - 1) // cols_per_row
-                            for row in range(rows):
-                                cols = st.columns(cols_per_row)
-                                for col_idx in range(cols_per_row):
-                                    sample_idx = row * cols_per_row + col_idx
-                                    if sample_idx < num_to_show:
-                                        with cols[col_idx]:
-                                            # Convert to RGB and display directly
-                                            rgb_image = wafer_to_rgb(X_data[sample_indices[sample_idx]])
-                                            st.image(rgb_image, width=80)
+                            # Display in grid using custom HTML for zero gaps
+                            import base64
+                            from io import BytesIO
+                            from PIL import Image
+                            
+                            # Create HTML grid
+                            html_images = []
+                            for sample_idx in range(num_to_show):
+                                rgb_image = wafer_to_rgb(X_data[sample_indices[sample_idx]])
+                                
+                                # Convert to base64
+                                pil_img = Image.fromarray(rgb_image)
+                                buffered = BytesIO()
+                                pil_img.save(buffered, format="PNG")
+                                img_str = base64.b64encode(buffered.getvalue()).decode()
+                                
+                                html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:80px;height:80px;margin:0;padding:0;display:inline-block;">')
+                            
+                            # Create grid HTML
+                            grid_html = '<div style="line-height:0;margin:0;padding:0;">'
+                            for i in range(0, num_to_show, cols_per_row):
+                                grid_html += '<div style="margin:0;padding:0;line-height:0;">'
+                                for j in range(cols_per_row):
+                                    if i + j < num_to_show:
+                                        grid_html += html_images[i + j]
+                                grid_html += '</div>'
+                            grid_html += '</div>'
+                            
+                            st.markdown(grid_html, unsafe_allow_html=True)
                             
                             st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
                         else:
