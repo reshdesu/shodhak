@@ -38,6 +38,27 @@ st.set_page_config(
     layout="wide"
 )
 
+# Custom CSS to reduce gaps between images
+st.markdown("""
+<style>
+    /* Reduce column gaps */
+    [data-testid="column"] {
+        padding: 0px 2px !important;
+    }
+    
+    /* Reduce space around images */
+    .stImage {
+        margin: 0px !important;
+        padding: 0px !important;
+    }
+    
+    /* Compact layout */
+    div[data-testid="stVerticalBlock"] > div {
+        gap: 0.2rem !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
 # Paths (relative to project root)
 project_root = Path(__file__).parent.parent
 KNOWLEDGE_BASE_PATH = project_root / "data/knowledge/pattern_causes.yaml"
