@@ -318,18 +318,18 @@ if "View Patterns" in tab_pages:
     else:
         st.success(f"Model loaded: {model.n_clusters} patterns discovered")
         
-            # Map clusters to labeled patterns (cached)
-            full_data = pickle.load(open(DATA_PATH, 'rb'))
-            X_all = full_data.get('X_train', full_data.get('X_test'))
-            y_all = full_data.get('y_train', full_data.get('y_test'))
-            cluster_info, cluster_assignments = map_clusters_to_labels(model, str(MODEL_PATH))
-            
-            # Show cluster summary with names
-            st.subheader("Discovered Patterns")
-            
-            # Separate known and unknown patterns
-            known_patterns = {k: v for k, v in cluster_info.items() if v['is_known']}
-            unknown_patterns = {k: v for k, v in cluster_info.items() if not v['is_known']}
+        # Map clusters to labeled patterns (cached)
+        full_data = pickle.load(open(DATA_PATH, 'rb'))
+        X_all = full_data.get('X_train', full_data.get('X_test'))
+        y_all = full_data.get('y_train', full_data.get('y_test'))
+        cluster_info, cluster_assignments = map_clusters_to_labels(model, str(MODEL_PATH))
+        
+        # Show cluster summary with names
+        st.subheader("Discovered Patterns")
+        
+        # Separate known and unknown patterns
+        known_patterns = {k: v for k, v in cluster_info.items() if v['is_known']}
+        unknown_patterns = {k: v for k, v in cluster_info.items() if not v['is_known']}
             
             if known_patterns:
                 st.markdown("### Known Patterns (Matched with Labeled Data)")
