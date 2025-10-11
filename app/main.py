@@ -299,35 +299,56 @@ elif page == "Edit Knowledge Base":
         # Show sample wafers for this pattern
         st.subheader(f"Pattern Samples: {selected_pattern}")
         
-        model = load_model()
-        data = load_data(max_samples=200)
-        
-        if model and data:
-            # Get wafers matching this pattern
-            pattern_idx = pattern_names.index(selected_pattern)
+        # Try to load samples from labeled data first
+        if DATA_PATH.exists():
+            with open(DATA_PATH, 'rb') as f:
+                full_data = pickle.load(f)
             
-            # Find wafers from this cluster
-            pattern_samples = []
-            for i, wafer in enumerate(data):
-                result = model.predict_pattern(wafer)
-                # Simple heuristic: match pattern index to cluster
-                if result['cluster_id'] == pattern_idx and not result['is_novel_pattern']:
-                    pattern_samples.append((i, wafer))
-                    if len(pattern_samples) >= 4:
+            X_data = full_data.get('X_train', full_data.get('X_test'))
+            y_data = full_data.get('y_train', full_data.get('y_test'))
+            
+            if X_data is not None and y_data is not None:
+                # Map pattern name to label
+                # Common WM-811K labels: Center, Donut, Edge-Ring, Edge-Loc, Loc, Random, Near-full, none
+                from data_loader import get_class_mapping
+                class_mapping = get_class_mapping()
+                
+                # Find label ID for this pattern
+                pattern_label = None
+                for label_name, label_id in class_mapping.items():
+                    if label_name.lower() == selected_pattern.lower() or \
+                       selected_pattern.lower() in label_name.lower() or \
+                       label_name.lower() in selected_pattern.lower():
+                        pattern_label = label_id
                         break
-            
-            if pattern_samples:
-                cols = st.columns(4)
-                for idx, (wafer_idx, wafer) in enumerate(pattern_samples):
-                    with cols[idx]:
-                        fig = plot_wafer(wafer)
-                        st.pyplot(fig)
-                        st.caption(f"Sample {idx+1}")
-                        plt.close(fig)
+                
+                if pattern_label is not None:
+                    # Find samples with this label
+                    pattern_indices = np.where(y_data == pattern_label)[0]
+                    
+                    if len(pattern_indices) > 0:
+                        # Show 4 random samples
+                        sample_indices = np.random.choice(pattern_indices, 
+                                                         min(4, len(pattern_indices)), 
+                                                         replace=False)
+                        
+                        cols = st.columns(4)
+                        for idx, sample_idx in enumerate(sample_indices):
+                            with cols[idx]:
+                                fig = plot_wafer(X_data[sample_idx])
+                                st.pyplot(fig)
+                                st.caption(f"Sample {idx+1} (Labeled)")
+                                plt.close(fig)
+                        
+                        st.caption(f"Showing samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
+                    else:
+                        st.warning(f"No samples found for pattern '{selected_pattern}'")
+                else:
+                    st.info(f"No labeled data available for '{selected_pattern}'. Train model to see discovered patterns.")
             else:
-                st.warning("No sample wafers available for this pattern")
+                st.info("Load data to see pattern samples")
         else:
-            st.info("Train a model to see pattern samples")
+            st.warning("Preprocessed data not found. Run preprocessing first.")
         
         st.markdown("---")
         
