@@ -88,6 +88,16 @@ st.markdown("""
         margin: 0px !important;
         gap: 0px !important;
     }
+    
+    /* Sticky tabs - float at top when scrolling */
+    div[data-baseweb="tab-list"] {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 999 !important;
+        background-color: white !important;
+        padding: 10px 0 !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
