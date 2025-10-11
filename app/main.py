@@ -417,11 +417,25 @@ if "Edit Knowledge Base" in tab_pages:
                 index=severity_idx
             )
         
-        with col2:
-            yield_impact = st.text_input(
-                "Typical Yield Impact", 
-                pattern.get('typical_yield_impact', '')
-            )
+            with col2:
+                # Parse existing yield impact if it's a range or string
+                current_impact = pattern.get('typical_yield_impact', '0')
+                if isinstance(current_impact, str):
+                    # Extract first number from string like "15-30%" or "15%"
+                    import re
+                    numbers = re.findall(r'\d+\.?\d*', current_impact)
+                    current_impact = float(numbers[0]) if numbers else 0.0
+                else:
+                    current_impact = float(current_impact)
+                
+                yield_impact = st.number_input(
+                    "Average Yield Impact (%)", 
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=current_impact,
+                    step=0.1,
+                    help="Expected percentage of wafers affected by this defect"
+                )
         
         # Causes
         st.subheader("Root Causes")
@@ -498,7 +512,7 @@ if "Edit Knowledge Base" in tab_pages:
             
             # Update pattern
             pattern['severity'] = severity
-            pattern['typical_yield_impact'] = yield_impact
+            pattern['typical_yield_impact'] = f"{yield_impact}%"  # Store as "X.X%"
             pattern['causes'] = causes
             pattern['recommended_actions'] = recommended_actions
             
@@ -539,7 +553,14 @@ if "Add New Pattern" in tab_pages:
             pattern_name = st.text_input("Pattern Name", "New-Pattern")
             aliases = st.text_input("Aliases (comma-separated)", "new, pattern")
             severity = st.selectbox("Severity", ["Critical", "High", "Medium", "Low", "None"])
-            yield_impact = st.text_input("Typical Yield Impact", "5-10%")
+            yield_impact = st.number_input(
+                "Average Yield Impact (%)", 
+                min_value=0.0,
+                max_value=100.0,
+                value=5.0,
+                step=0.1,
+                help="Expected percentage of wafers affected by this defect"
+            )
             
             st.subheader("First Root Cause")
             cause_name = st.text_input("Cause Name", "Your root cause here")
@@ -569,7 +590,7 @@ if "Add New Pattern" in tab_pages:
                     }],
                     'recommended_actions': [act.strip() for act in actions.split('\n') if act.strip()],
                     'severity': severity,
-                    'typical_yield_impact': yield_impact
+                    'typical_yield_impact': f"{yield_impact}%"
                 }
                 
                 # Log creation
