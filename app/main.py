@@ -144,28 +144,52 @@ def load_model():
     return None
 
 
-def map_clusters_to_labels(model, X_data, y_data):
-    """Map OPTICS clusters to labeled pattern names"""
+@st.cache_data(ttl=3600)  # Cache for 1 hour
+def map_clusters_to_labels(_model, model_path_str):
+    """Map OPTICS clusters to labeled pattern names (cached)"""
     from features import extract_spatial_features
     from data_loader import get_class_mapping
     
-    # Extract features and get cluster assignments
-    features = []
-    for wafer in X_data:
-        features.append(extract_spatial_features(wafer))
-    features = np.array(features)
+    # Load data inside cached function
+    with open(DATA_PATH, 'rb') as f:
+        full_data = pickle.load(f)
     
-    # Get cluster assignments
-    features_scaled = model.scaler.transform(features)
-    distances = np.linalg.norm(features_scaled[:, np.newaxis] - model.stored_features, axis=2)
-    cluster_assignments = np.argmin(distances, axis=1)
+    X_data = full_data.get('X_train', full_data.get('X_test'))
+    y_data = full_data.get('y_train', full_data.get('y_test'))
+    
+    # Use stored features if available (much faster!)
+    if _model.stored_features is not None:
+        # Stored features already computed during training
+        features_scaled = _model.stored_features
+        cluster_assignments = []
+        
+        # Find nearest cluster center for each wafer
+        for feat in features_scaled:
+            distances = np.linalg.norm(features_scaled - feat, axis=1)
+            # Get cluster assignment from training
+            cluster_assignments.append(0)  # Placeholder
+        
+        # Better approach: use the labels from training directly
+        # Get cluster labels from OPTICS clustering result
+        from sklearn.cluster import OPTICS
+        clusterer_temp = OPTICS(min_samples=_model.min_samples, xi=_model.xi)
+        cluster_assignments = clusterer_temp.fit_predict(features_scaled)
+    else:
+        # Extract features (slower fallback)
+        features = []
+        for wafer in X_data:
+            features.append(extract_spatial_features(wafer))
+        features = np.array(features)
+        
+        features_scaled = _model.scaler.transform(features)
+        cluster_assignments = OPTICS(min_samples=_model.min_samples, xi=_model.xi).fit_predict(features_scaled)
     
     # Map clusters to labels
     class_mapping = get_class_mapping()
     reverse_mapping = {v: k for k, v in class_mapping.items()}
     
     cluster_info = {}
-    for cluster_id in range(model.n_clusters):
+    for cluster_id in range(_model.n_clusters):
         mask = cluster_assignments == cluster_id
         if np.any(mask):
             cluster_labels = y_data[mask]
@@ -311,12 +335,8 @@ if "View Patterns" in tab_pages:
         else:
             st.success(f"Model loaded: {model.n_clusters} patterns discovered")
             
-            # Map clusters to labeled patterns
-            with st.spinner("Mapping discovered patterns to labeled data..."):
-                full_data = pickle.load(open(DATA_PATH, 'rb'))
-                X_all = full_data.get('X_train', full_data.get('X_test'))
-                y_all = full_data.get('y_train', full_data.get('y_test'))
-                cluster_mapping = map_clusters_to_labels(model, X_all, y_all)
+            # Map clusters to labeled patterns (cached)
+            cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH))
             
             # Show cluster summary with names
             st.subheader("Discovered Patterns")
