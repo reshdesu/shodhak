@@ -455,21 +455,163 @@ class OnlinePatternLearner:
                     print(f"WARNING: Pattern drift detected! Cluster distribution changed significantly")
 
 
-def discover_patterns(wafer_maps: np.ndarray, min_samples=30, xi=0.05, visualize=True):
+def optimize_optics_parameters(wafer_maps: np.ndarray, 
+                               min_clusters=2, 
+                               max_clusters=5,
+                               sample_size=2000):
+    """
+    Optimize OPTICS parameters to discover 2-5 clusters
+    
+    Uses domain knowledge that wafer defects form 2-5 distinct patterns.
+    Searches parameter space to find best configuration.
+    
+    Args:
+        wafer_maps: Array of wafer maps
+        min_clusters: Minimum expected clusters (default 2)
+        max_clusters: Maximum expected clusters (default 5)
+        sample_size: Sample size for faster tuning (use subset)
+        
+    Returns:
+        Best (min_samples, xi) parameters
+    """
+    print(f"Optimizing OPTICS for {min_clusters}-{max_clusters} expected clusters...")
+    
+    # Use subset for faster parameter search
+    if len(wafer_maps) > sample_size:
+        indices = np.random.choice(len(wafer_maps), sample_size, replace=False)
+        sample_maps = wafer_maps[indices]
+        print(f"Using {sample_size} samples for parameter tuning")
+    else:
+        sample_maps = wafer_maps
+    
+    # Parameter grid
+    min_samples_values = [20, 30, 50, 70]
+    xi_values = [0.01, 0.03, 0.05, 0.07, 0.10, 0.15]
+    
+    best_params = None
+    best_score = -np.inf
+    best_n_clusters = 0
+    results = []
+    
+    print(f"\nTesting {len(min_samples_values) * len(xi_values)} parameter combinations...")
+    
+    for min_samples in min_samples_values:
+        for xi in xi_values:
+            try:
+                # Quick fit
+                model = WaferPatternDiscovery(min_samples=min_samples, xi=xi)
+                cluster_labels = model.fit(sample_maps)
+                n_clusters = model.n_clusters
+                
+                # Check if in desired range
+                in_range = min_clusters <= n_clusters <= max_clusters
+                
+                # Calculate quality score (only for valid cluster counts)
+                if in_range and n_clusters > 1:
+                    non_noise = cluster_labels != -1
+                    if non_noise.sum() > 0:
+                        from sklearn.metrics import silhouette_score
+                        silhouette = silhouette_score(
+                            model.stored_features[non_noise], 
+                            cluster_labels[non_noise]
+                        )
+                        
+                        # Bonus for being in the middle of the range
+                        target_clusters = (min_clusters + max_clusters) / 2
+                        cluster_penalty = abs(n_clusters - target_clusters) / max_clusters
+                        
+                        # Combined score
+                        score = silhouette - (0.2 * cluster_penalty)
+                    else:
+                        score = -1
+                        silhouette = -1
+                else:
+                    score = -1
+                    silhouette = -1
+                
+                results.append({
+                    'min_samples': min_samples,
+                    'xi': xi,
+                    'n_clusters': n_clusters,
+                    'in_range': in_range,
+                    'silhouette': silhouette,
+                    'score': score
+                })
+                
+                print(f"  min_samples={min_samples:2d}, xi={xi:.2f} -> {n_clusters} clusters "
+                      f"(Silhouette={silhouette:.3f}) {'OK' if in_range else 'OUT OF RANGE'}")
+                
+                # Update best if better
+                if in_range and score > best_score:
+                    best_score = score
+                    best_params = (min_samples, xi)
+                    best_n_clusters = n_clusters
+                    
+            except Exception as e:
+                print(f"  min_samples={min_samples:2d}, xi={xi:.2f} -> ERROR: {str(e)}")
+                continue
+    
+    if best_params is None:
+        print("\nWARNING: Could not find parameters in desired range!")
+        print("Falling back to best parameters found...")
+        # Find best overall
+        results.sort(key=lambda x: x['silhouette'], reverse=True)
+        if results:
+            best_params = (results[0]['min_samples'], results[0]['xi'])
+            best_n_clusters = results[0]['n_clusters']
+    
+    print(f"\nBest parameters: min_samples={best_params[0]}, xi={best_params[1]}")
+    print(f"Expected clusters: {best_n_clusters}")
+    print(f"Quality score: {best_score:.4f}")
+    
+    return best_params
+
+
+def discover_patterns(wafer_maps: np.ndarray, 
+                     min_samples=None, 
+                     xi=None, 
+                     visualize=True,
+                     auto_tune=False,
+                     expected_clusters=(2, 5)):
     """
     Main function to discover patterns in wafer maps using OPTICS
     
     Args:
         wafer_maps: Array of wafer maps
-        min_samples: Minimum samples to form a pattern cluster
-        xi: Cluster extraction sensitivity (0.01-0.1)
+        min_samples: Minimum samples to form a pattern cluster (None = auto-tune)
+        xi: Cluster extraction sensitivity 0.01-0.1 (None = auto-tune)
         visualize: Whether to create visualizations
+        auto_tune: If True, automatically tune parameters for 2-5 clusters
+        expected_clusters: Tuple of (min, max) expected cluster count
         
     Returns:
         Pattern discovery model and cluster labels
     """
+    # Auto-tune if requested or if parameters not provided
+    if auto_tune or (min_samples is None or xi is None):
+        print("Auto-tuning OPTICS parameters...")
+        min_samples, xi = optimize_optics_parameters(
+            wafer_maps, 
+            min_clusters=expected_clusters[0],
+            max_clusters=expected_clusters[1]
+        )
+        print()
+    else:
+        # Use defaults if not provided
+        if min_samples is None:
+            min_samples = 30
+        if xi is None:
+            xi = 0.05
+    
+    print(f"Using parameters: min_samples={min_samples}, xi={xi}")
     model = WaferPatternDiscovery(min_samples=min_samples, xi=xi)
     cluster_labels = model.fit(wafer_maps)
+    
+    # Validate cluster count
+    n_clusters = model.n_clusters
+    if not (expected_clusters[0] <= n_clusters <= expected_clusters[1]):
+        print(f"\nWARNING: Found {n_clusters} clusters, expected {expected_clusters[0]}-{expected_clusters[1]}")
+        print("Consider re-running with auto_tune=True or adjusting parameters")
     
     # Visualize if requested
     if visualize:
@@ -526,7 +668,9 @@ if __name__ == "__main__":
         # Discover patterns (unsupervised - no labels used!)
         print("STEP 1: Discovering patterns (unsupervised)...")
         print("-"*80)
-        model, clusters = discover_patterns(X_train, min_samples=30, xi=0.05, visualize=False)
+        # Use auto-tuning to find optimal parameters for 2-5 clusters
+        model, clusters = discover_patterns(X_train, auto_tune=True, 
+                                          expected_clusters=(2, 5), visualize=False)
         
         print()
         print("STEP 2: Analyzing discovered patterns...")
