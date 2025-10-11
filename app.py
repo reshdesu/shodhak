@@ -18,11 +18,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 import sys
+import os
+from datetime import datetime
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent / 'src'))
 
 from pattern_discovery import WaferPatternDiscovery
+from audit_log import AuditLogger, compare_knowledge_bases
 
 
 # Page config
@@ -37,6 +40,9 @@ KNOWLEDGE_BASE_PATH = Path("data/knowledge/pattern_causes.yaml")
 MODEL_PATH = Path("data/models/pattern_discovery/pattern_discovery_model.pkl")
 DATA_PATH = Path("data/processed/preprocessed_data.pkl")
 
+# Initialize audit logger
+audit_logger = AuditLogger()
+
 
 def load_knowledge_base():
     """Load pattern causes knowledge base"""
@@ -46,10 +52,26 @@ def load_knowledge_base():
     return None
 
 
-def save_knowledge_base(kb):
-    """Save pattern causes knowledge base"""
+def save_knowledge_base(kb, username, changes_summary="Knowledge base updated"):
+    """Save pattern causes knowledge base with audit logging"""
+    # Load old version for comparison
+    old_kb = load_knowledge_base()
+    
+    # Save new version
     with open(KNOWLEDGE_BASE_PATH, 'w') as f:
         yaml.dump(kb, f, default_flow_style=False, sort_keys=False)
+    
+    # Log changes
+    if old_kb:
+        changes = compare_knowledge_bases(old_kb, kb)
+        affected_patterns = list(set(c['pattern'] for c in changes))
+        
+        audit_logger.log_knowledge_base_update(
+            username=username,
+            changes_summary=changes_summary,
+            affected_patterns=affected_patterns,
+            notes=f"{len(changes)} changes made"
+        )
 
 
 def load_model():
@@ -81,10 +103,23 @@ def plot_wafer(wafer_map):
 st.title("🔬 Shodhak - Wafer Pattern Management")
 st.markdown("---")
 
+# Get username (you can integrate with your auth system)
+# For now, use environment variable or session state
+if 'username' not in st.session_state:
+    st.session_state.username = os.getenv('USER', 'unknown_user')
+
+# Username display and override
+with st.sidebar:
+    st.markdown("### User Info")
+    username = st.text_input("Username", st.session_state.username, 
+                             help="Your username for audit logging")
+    st.session_state.username = username
+    st.markdown("---")
+
 # Sidebar navigation
 page = st.sidebar.selectbox(
     "Navigation",
-    ["View Patterns", "Edit Knowledge Base", "Add New Pattern", "Test Pattern"]
+    ["View Patterns", "Edit Knowledge Base", "Add New Pattern", "Test Pattern", "Audit Log"]
 )
 
 
@@ -237,16 +272,28 @@ elif page == "Edit Knowledge Base":
         recommended_actions = [action.strip() for action in new_actions.split('\n') if action.strip()]
         
         # Save button
-        if st.button("Save Changes", type="primary"):
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            save_notes = st.text_input("Change notes (optional)", 
+                                      placeholder="Why are you making this change?")
+        with col2:
+            st.write("")  # Spacer
+            st.write("")  # Spacer
+            save_button = st.button("Save Changes", type="primary")
+        
+        if save_button:
             # Update pattern
             pattern['severity'] = severity
             pattern['typical_yield_impact'] = yield_impact
             pattern['causes'] = causes
             pattern['recommended_actions'] = recommended_actions
             
-            # Save knowledge base
-            save_knowledge_base(kb)
+            # Save knowledge base with audit
+            changes_summary = f"Updated {selected_pattern}: {save_notes}" if save_notes else f"Updated {selected_pattern}"
+            save_knowledge_base(kb, st.session_state.username, changes_summary)
+            
             st.success("Knowledge base updated successfully!")
+            st.info(f"Change logged for user: {st.session_state.username}")
             st.balloons()
 
 
@@ -276,6 +323,9 @@ elif page == "Add New Pattern":
             st.subheader("Recommended Actions")
             actions = st.text_area("Actions (one per line)", "Action 1\nAction 2\nAction 3")
             
+            creation_notes = st.text_area("Why are you adding this pattern?", 
+                                         placeholder="Describe when you discovered this pattern...")
+            
             submitted = st.form_submit_button("Add Pattern", type="primary")
             
             if submitted:
@@ -295,11 +345,20 @@ elif page == "Add New Pattern":
                     'typical_yield_impact': yield_impact
                 }
                 
+                # Log creation
+                audit_logger.log_pattern_creation(
+                    username=st.session_state.username,
+                    pattern_name=pattern_name,
+                    pattern_data=new_pattern,
+                    notes=creation_notes
+                )
+                
                 # Add to knowledge base
                 kb['patterns'].append(new_pattern)
-                save_knowledge_base(kb)
+                save_knowledge_base(kb, st.session_state.username, f"Added new pattern: {pattern_name}")
                 
                 st.success(f"Pattern '{pattern_name}' added successfully!")
+                st.info(f"Creation logged for user: {st.session_state.username}")
                 st.balloons()
 
 
@@ -365,6 +424,119 @@ elif page == "Test Pattern":
                     st.write(f"{i}. Wafer #{idx} (Similarity: {score:.1%})")
     else:
         st.error("Model or data not available")
+
+
+elif page == "Audit Log":
+    st.header("Audit Log - Change History")
+    
+    st.info("Track all changes to the pattern knowledge base")
+    
+    # Statistics
+    st.subheader("Overview")
+    stats = audit_logger.get_statistics()
+    
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        st.metric("Total Changes", stats['total_changes'])
+    with col2:
+        st.metric("Contributors", stats['unique_users'])
+    with col3:
+        st.metric("Patterns Modified", stats['patterns_modified'])
+    with col4:
+        if stats.get('actions'):
+            most_common = max(stats['actions'].items(), key=lambda x: x[1])
+            st.metric("Most Common", f"{most_common[0]}")
+    
+    # Changes per user
+    if stats.get('changes_per_user'):
+        st.subheader("Changes by User")
+        user_data = stats['changes_per_user']
+        st.bar_chart(user_data)
+    
+    st.markdown("---")
+    
+    # Filters
+    st.subheader("Filter Changes")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        filter_user = st.selectbox("Filter by User", ["All"] + list(stats.get('changes_per_user', {}).keys()))
+    
+    with col2:
+        filter_date = st.date_input("Filter by Date (optional)")
+    
+    with col3:
+        limit = st.number_input("Show last N changes", min_value=10, max_value=500, value=50)
+    
+    # Get changes
+    if filter_user != "All":
+        changes = audit_logger.get_changes_by_user(filter_user)
+    elif filter_date:
+        date_str = filter_date.strftime("%Y-%m-%d")
+        changes = audit_logger.get_changes_by_date(date_str)
+    else:
+        changes = audit_logger.get_recent_changes(limit)
+    
+    st.markdown("---")
+    
+    # Display changes
+    st.subheader(f"Recent Changes ({len(changes)} entries)")
+    
+    for change in changes:
+        timestamp = datetime.fromisoformat(change['timestamp'])
+        formatted_time = timestamp.strftime("%Y-%m-%d %H:%M:%S")
+        
+        with st.expander(f"{formatted_time} - {change['username']} - {change['action']} - {change['pattern_name']}"):
+            col1, col2 = st.columns([1, 3])
+            
+            with col1:
+                st.write("**Details:**")
+                st.write(f"User: {change['username']}")
+                st.write(f"Action: {change['action']}")
+                st.write(f"Pattern: {change['pattern_name']}")
+                st.write(f"Field: {change['field']}")
+            
+            with col2:
+                if change.get('notes'):
+                    st.write(f"**Notes:** {change['notes']}")
+                
+                if change.get('changes_summary'):
+                    st.write(f"**Summary:** {change['changes_summary']}")
+                
+                if change.get('old_value') and change.get('new_value'):
+                    st.write("**Changes:**")
+                    col_a, col_b = st.columns(2)
+                    with col_a:
+                        st.text_area("Before", change['old_value'], height=100, key=f"old_{change['timestamp']}")
+                    with col_b:
+                        st.text_area("After", change['new_value'], height=100, key=f"new_{change['timestamp']}")
+    
+    # Export options
+    st.markdown("---")
+    st.subheader("Export Audit Report")
+    
+    if st.button("Export to TXT"):
+        output_file = f"audit_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+        
+        filter_username = None if filter_user == "All" else filter_user
+        filter_start_date = filter_date.strftime("%Y-%m-%d") if filter_date else None
+        
+        audit_logger.export_report(
+            output_file,
+            start_date=filter_start_date,
+            username=filter_username
+        )
+        
+        st.success(f"Report exported to {output_file}")
+        
+        # Offer download
+        with open(output_file, 'r') as f:
+            st.download_button(
+                "Download Report",
+                f.read(),
+                file_name=output_file,
+                mime="text/plain"
+            )
 
 
 # Footer
