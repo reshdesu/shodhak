@@ -133,6 +133,7 @@ class WaferPatternDiscovery:
         self.features_fitted = True
         self.stored_features = features_scaled
         self.stored_wafer_maps = wafer_maps
+        self.cluster_labels = labels  # Save cluster assignments for fast loading
         
         # Evaluate clustering quality (only for non-noise points)
         non_noise_mask = cluster_labels != -1
@@ -415,6 +416,7 @@ class WaferPatternDiscovery:
         'min_samples': self.min_samples,
         'xi': self.xi,
         'stored_features': self.stored_features,
+        'cluster_labels': getattr(self, 'cluster_labels', None),
         'pattern_knowledge': self.pattern_knowledge
         }
         
