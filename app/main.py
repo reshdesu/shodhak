@@ -265,56 +265,70 @@ if "Edit Knowledge Base" in tab_pages:
             st.error("You do not have permission to edit patterns")
             st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
             st.stop()
-    
-    # Check for patterns needing review
-    pending_patterns = get_pending_review_patterns(db)
-    if pending_patterns:
-        st.warning(f"ALERT: {len(pending_patterns)} new pattern(s) need review!")
-        with st.expander("Click to see patterns needing review"):
-            for pp in pending_patterns:
-                st.write(f"- **{pp['pattern_name']}** ({pp.get('characteristics', {}).get('cluster_size', 'Unknown')} wafers) - Auto-discovered, needs naming and cause identification")
-    
-    kb = load_knowledge_base()
-    
-    if kb is None:
-        st.error("Knowledge base not found!")
-    else:
-        st.info("Edit the knowledge base below. Changes are saved immediately.")
         
-        # Separate patterns into reviewed and pending
-        reviewed_patterns = [p['pattern_name'] for p in kb['patterns'] 
-                            if not p['pattern_name'].startswith('Unknown-Pattern-')]
-        pending_pattern_names = [p['pattern_name'] for p in kb['patterns'] 
-                                if p['pattern_name'].startswith('Unknown-Pattern-')]
+        # Check for patterns needing review
+        pending_patterns = get_pending_review_patterns(db)
+        if pending_patterns:
+            st.warning(f"ALERT: {len(pending_patterns)} new pattern(s) need review!")
+            with st.expander("Click to see patterns needing review"):
+                for pp in pending_patterns:
+                    st.write(f"- **{pp['pattern_name']}** ({pp.get('characteristics', {}).get('cluster_size', 'Unknown')} wafers) - Auto-discovered, needs naming and cause identification")
         
-        # Show pending patterns first if any
-        if pending_pattern_names:
-            st.markdown("### NEW: Patterns Needing Review")
-            for pname in pending_pattern_names:
-                if st.button(f"Review: {pname}", key=f"review_{pname}"):
-                    st.session_state.selected_pattern = pname
+        kb = load_knowledge_base()
         
-        # Pattern selector
-        all_pattern_names = pending_pattern_names + reviewed_patterns
-        
-        default_idx = 0
-        if 'selected_pattern' in st.session_state and st.session_state.selected_pattern in all_pattern_names:
-            default_idx = all_pattern_names.index(st.session_state.selected_pattern)
-        
-        selected_pattern = st.selectbox("Select Pattern to Edit", all_pattern_names, index=default_idx)
-        st.session_state.selected_pattern = selected_pattern
-        
-        # Highlight if this is a new pattern
-        is_new_pattern = selected_pattern.startswith('Unknown-Pattern-')
-        if is_new_pattern:
-            st.warning("REVIEW REQUIRED: This is an auto-discovered pattern. Please review and update:")
-            st.write("1. Give it a proper name (edit below)")
-            st.write("2. Identify the root cause")
-            st.write("3. Update severity and yield impact")
-            st.write("4. Add appropriate actions")
-        
-        # Find the pattern
-        pattern = next(p for p in kb['patterns'] if p['pattern_name'] == selected_pattern)
+        if kb is None:
+            st.error("Knowledge base not found!")
+        else:
+            st.info("Edit the knowledge base below. Changes are saved immediately.")
+            
+            # Separate patterns into reviewed and pending
+            reviewed_patterns = [p['pattern_name'] for p in kb['patterns'] 
+                                if not p['pattern_name'].startswith('Unknown-Pattern-')]
+            pending_pattern_names = [p['pattern_name'] for p in kb['patterns'] 
+                                    if p['pattern_name'].startswith('Unknown-Pattern-')]
+            
+            # Show pending patterns first if any
+            if pending_pattern_names:
+                st.markdown("### NEW: Patterns Needing Review")
+                for pname in pending_pattern_names:
+                    if st.button(f"Review: {pname}", key=f"review_{pname}"):
+                        st.session_state.selected_pattern = pname
+                        st.rerun()
+            
+            # Pattern selector
+            all_pattern_names = pending_pattern_names + reviewed_patterns
+            
+            # Initialize selected pattern if not set
+            if 'selected_pattern' not in st.session_state or st.session_state.selected_pattern not in all_pattern_names:
+                st.session_state.selected_pattern = all_pattern_names[0] if all_pattern_names else None
+            
+            default_idx = 0
+            if st.session_state.selected_pattern and st.session_state.selected_pattern in all_pattern_names:
+                default_idx = all_pattern_names.index(st.session_state.selected_pattern)
+            
+            selected_pattern = st.selectbox(
+                "Select Pattern to Edit", 
+                all_pattern_names, 
+                index=default_idx,
+                key="pattern_selector"
+            )
+            
+            # Update session state when dropdown changes
+            if selected_pattern != st.session_state.selected_pattern:
+                st.session_state.selected_pattern = selected_pattern
+                st.rerun()
+            
+            # Highlight if this is a new pattern
+            is_new_pattern = selected_pattern.startswith('Unknown-Pattern-')
+            if is_new_pattern:
+                st.warning("REVIEW REQUIRED: This is an auto-discovered pattern. Please review and update:")
+                st.write("1. Give it a proper name (edit below)")
+                st.write("2. Identify the root cause")
+                st.write("3. Update severity and yield impact")
+                st.write("4. Add appropriate actions")
+            
+            # Find the pattern
+            pattern = next(p for p in kb['patterns'] if p['pattern_name'] == selected_pattern)
         
         st.markdown("---")
         
