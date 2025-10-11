@@ -354,8 +354,35 @@ if "Edit Knowledge Base" in tab_pages:
                         st.session_state.selected_pattern = pname
                         st.rerun()
             
-            # Pattern selector
+            # Get pattern counts from data
+            pattern_counts = {}
+            if DATA_PATH.exists():
+                with open(DATA_PATH, 'rb') as f:
+                    full_data = pickle.load(f)
+                X_data = full_data.get('X_train', full_data.get('X_test'))
+                y_data = full_data.get('y_train', full_data.get('y_test'))
+                
+                if X_data is not None and y_data is not None:
+                    from data_loader import get_class_mapping
+                    class_mapping = get_class_mapping()
+                    
+                    # Count wafers for each pattern
+                    for pattern_name in (pending_pattern_names + reviewed_patterns):
+                        for label_name, label_id in class_mapping.items():
+                            if label_name.lower() == pattern_name.lower() or \
+                               pattern_name.lower() in label_name.lower() or \
+                               label_name.lower() in pattern_name.lower():
+                                count = np.sum(y_data == label_id)
+                                pattern_counts[pattern_name] = count
+                                break
+            
+            # Pattern selector with counts
             all_pattern_names = pending_pattern_names + reviewed_patterns
+            pattern_names_with_counts = [
+                f"{name} ({pattern_counts.get(name, 0)})" if name in pattern_counts 
+                else name 
+                for name in all_pattern_names
+            ]
             
             # Initialize selected pattern if not set
             if 'selected_pattern' not in st.session_state or st.session_state.selected_pattern not in all_pattern_names:
@@ -365,12 +392,15 @@ if "Edit Knowledge Base" in tab_pages:
             if st.session_state.selected_pattern and st.session_state.selected_pattern in all_pattern_names:
                 default_idx = all_pattern_names.index(st.session_state.selected_pattern)
             
-            selected_pattern = st.selectbox(
+            selected_display = st.selectbox(
                 "Select Pattern to Edit", 
-                all_pattern_names, 
+                pattern_names_with_counts, 
                 index=default_idx,
                 key="pattern_selector"
             )
+            
+            # Extract actual pattern name from display name
+            selected_pattern = all_pattern_names[pattern_names_with_counts.index(selected_display)]
             
             # Update session state when dropdown changes
             if selected_pattern != st.session_state.selected_pattern:
