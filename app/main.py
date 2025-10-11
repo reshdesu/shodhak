@@ -258,13 +258,13 @@ with tabs[tab_pages["View Patterns"]]:
 
 if "Edit Knowledge Base" in tab_pages:
     with tabs[tab_pages["Edit Knowledge Base"]]:
-    st.header("Edit Pattern Knowledge Base")
-    
-    # Check permissions
-    if not perm_manager.can_edit_patterns(st.session_state.username):
-        st.error("You do not have permission to edit patterns")
-        st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
-        st.stop()
+        st.header("Edit Pattern Knowledge Base")
+        
+        # Check permissions
+        if not perm_manager.can_edit_patterns(st.session_state.username):
+            st.error("You do not have permission to edit patterns")
+            st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
+            st.stop()
     
     # Check for patterns needing review
     pending_patterns = get_pending_review_patterns(db)
@@ -505,13 +505,13 @@ if "Edit Knowledge Base" in tab_pages:
 
 if "Add New Pattern" in tab_pages:
     with tabs[tab_pages["Add New Pattern"]]:
-    st.header("Add New Pattern to Knowledge Base")
-    
-    # Check permissions
-    if not perm_manager.can_add_patterns(st.session_state.username):
-        st.error("You do not have permission to add patterns")
-        st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
-        st.stop()
+        st.header("Add New Pattern to Knowledge Base")
+        
+        # Check permissions
+        if not perm_manager.can_add_patterns(st.session_state.username):
+            st.error("You do not have permission to add patterns")
+            st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
+            st.stop()
     
     kb = load_knowledge_base()
     
@@ -641,14 +641,14 @@ with tabs[tab_pages["Test Pattern"]]:
 
 if "Train Model" in tab_pages:
     with tabs[tab_pages["Train Model"]]:
-    st.header("Train Pattern Discovery Model")
-    
-    # Check permissions
-    if not perm_manager.can_train_model(st.session_state.username):
-        st.error("You do not have permission to train models")
-        st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
-        st.info("Only admins can retrain models. Contact your administrator.")
-        st.stop()
+        st.header("Train Pattern Discovery Model")
+        
+        # Check permissions
+        if not perm_manager.can_train_model(st.session_state.username):
+            st.error("You do not have permission to train models")
+            st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
+            st.info("Only admins can retrain models. Contact your administrator.")
+            st.stop()
     
     st.info("Retrain the OPTICS pattern discovery model on updated data")
     
@@ -810,12 +810,12 @@ if "Train Model" in tab_pages:
 
 if "User Management" in tab_pages:
     with tabs[tab_pages["User Management"]]:
-    st.header("User Management")
-    
-    # Check permissions
-    if not perm_manager.can_train_model(st.session_state.username):
-        st.error("You do not have permission to manage users")
-        st.stop()
+        st.header("User Management")
+        
+        # Check permissions
+        if not perm_manager.can_train_model(st.session_state.username):
+            st.error("You do not have permission to manage users")
+            st.stop()
     
     st.info("Manage user roles and permissions")
     
@@ -859,12 +859,12 @@ if "User Management" in tab_pages:
 
 if "Audit Log" in tab_pages:
     with tabs[tab_pages["Audit Log"]]:
-    st.header("Audit Log - Change History")
-    
-    # Check permissions
-    if not perm_manager.can_view_audit(st.session_state.username):
-        st.error("You do not have permission to view audit logs")
-        st.stop()
+        st.header("Audit Log - Change History")
+        
+        # Check permissions
+        if not perm_manager.can_view_audit(st.session_state.username):
+            st.error("You do not have permission to view audit logs")
+            st.stop()
     
     st.info("Track all changes to the pattern knowledge base")
     
