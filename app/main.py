@@ -461,8 +461,10 @@ if "Edit Knowledge Base" in tab_pages:
                             
                             np.random.seed(st.session_state[seed_key])
                             
-                            # Show N random samples
+                            # Show N random samples (with seed based on num_samples for variety)
                             num_to_show = min(num_samples, len(pattern_indices))
+                            # Use seed + num_samples to get different samples when count changes
+                            np.random.seed(st.session_state[seed_key] + num_samples)
                             sample_indices = np.random.choice(pattern_indices, 
                                                              num_to_show, 
                                                              replace=False)
@@ -494,7 +496,10 @@ if "Edit Knowledge Base" in tab_pages:
                             # Add unique identifier to force re-render when num_samples changes
                             st.markdown(grid_html + f'<!-- {num_samples} samples -->', unsafe_allow_html=True)
                             
-                            st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
+                            if num_to_show < num_samples:
+                                st.caption(f"Showing all {num_to_show} available '{selected_pattern}' wafers (requested {num_samples})")
+                            else:
+                                st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
                         else:
                             st.warning(f"No samples found for pattern '{selected_pattern}'")
                     else:
