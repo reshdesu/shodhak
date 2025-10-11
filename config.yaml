@@ -14,8 +14,8 @@ preprocessing:
   test_split: 0.1
   random_seed: 42
   normalize: true
-  remove_none_class: false  # Whether to remove "none" class
-  max_samples: 50000  # Limit samples for testing (null for all 811K samples)
+  remove_none_class: false  # Whether to remove "none" class  
+  max_samples: null  # Use ALL samples (172,000+ wafers from WM-811K)
 
 # Class names
 classes:
