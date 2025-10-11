@@ -394,17 +394,17 @@ if "Edit Knowledge Base" in tab_pages:
             with col_c:
                 pass  # Empty column for spacing
             
-            # Auto-calculate optimal columns based on sample count (more columns for compact display)
+            # Auto-calculate optimal columns based on sample count (more columns for very compact display)
             if num_samples <= 10:
-                cols_per_row = 5
-            elif num_samples <= 20:
                 cols_per_row = 6
-            elif num_samples <= 40:
+            elif num_samples <= 20:
                 cols_per_row = 8
+            elif num_samples <= 40:
+                cols_per_row = 10
             elif num_samples <= 60:
-                cols_per_row = 10
+                cols_per_row = 12
             else:
-                cols_per_row = 10
+                cols_per_row = 12
             
             # Try to load samples from labeled data first
             if DATA_PATH.exists():
@@ -457,7 +457,7 @@ if "Edit Knowledge Base" in tab_pages:
                                         with cols[col_idx]:
                                             # Convert to RGB and display directly
                                             rgb_image = wafer_to_rgb(X_data[sample_indices[sample_idx]])
-                                            st.image(rgb_image, use_container_width=True)
+                                            st.image(rgb_image, width=80)
                             
                             st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
                         else:
