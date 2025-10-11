@@ -296,8 +296,43 @@ elif page == "Edit Knowledge Base":
         
         st.markdown("---")
         
+        # Show sample wafers for this pattern
+        st.subheader(f"Pattern Samples: {selected_pattern}")
+        
+        model = load_model()
+        data = load_data(max_samples=200)
+        
+        if model and data:
+            # Get wafers matching this pattern
+            pattern_idx = pattern_names.index(selected_pattern)
+            
+            # Find wafers from this cluster
+            pattern_samples = []
+            for i, wafer in enumerate(data):
+                result = model.predict_pattern(wafer)
+                # Simple heuristic: match pattern index to cluster
+                if result['cluster_id'] == pattern_idx and not result['is_novel_pattern']:
+                    pattern_samples.append((i, wafer))
+                    if len(pattern_samples) >= 4:
+                        break
+            
+            if pattern_samples:
+                cols = st.columns(4)
+                for idx, (wafer_idx, wafer) in enumerate(pattern_samples):
+                    with cols[idx]:
+                        fig = plot_wafer(wafer)
+                        st.pyplot(fig)
+                        st.caption(f"Sample {idx+1}")
+                        plt.close(fig)
+            else:
+                st.warning("No sample wafers available for this pattern")
+        else:
+            st.info("Train a model to see pattern samples")
+        
+        st.markdown("---")
+        
         # Edit pattern details
-        st.subheader(f"Editing: {selected_pattern}")
+        st.subheader(f"Edit Pattern Details: {selected_pattern}")
         
         # Basic info
         col1, col2 = st.columns(2)
