@@ -144,6 +144,48 @@ def load_model():
     return None
 
 
+def map_clusters_to_labels(model, X_data, y_data):
+    """Map OPTICS clusters to labeled pattern names"""
+    from features import extract_spatial_features
+    from data_loader import get_class_mapping
+    
+    # Extract features and get cluster assignments
+    features = []
+    for wafer in X_data:
+        features.append(extract_spatial_features(wafer))
+    features = np.array(features)
+    
+    # Get cluster assignments
+    features_scaled = model.scaler.transform(features)
+    distances = np.linalg.norm(features_scaled[:, np.newaxis] - model.stored_features, axis=2)
+    cluster_assignments = np.argmin(distances, axis=1)
+    
+    # Map clusters to labels
+    class_mapping = get_class_mapping()
+    reverse_mapping = {v: k for k, v in class_mapping.items()}
+    
+    cluster_info = {}
+    for cluster_id in range(model.n_clusters):
+        mask = cluster_assignments == cluster_id
+        if np.any(mask):
+            cluster_labels = y_data[mask]
+            unique, counts = np.unique(cluster_labels, return_counts=True)
+            most_common_label = unique[np.argmax(counts)]
+            pattern_name = reverse_mapping.get(most_common_label, f"Unknown-{most_common_label}")
+            confidence = np.max(counts) / len(cluster_labels) * 100
+            
+            cluster_info[cluster_id] = {
+                'name': pattern_name,
+                'label_id': int(most_common_label),
+                'confidence': confidence,
+                'matched_wafers': int(np.max(counts)),
+                'total_wafers': int(len(cluster_labels)),
+                'is_known': pattern_name != "none" and confidence > 60
+            }
+    
+    return cluster_info
+
+
 def load_data(max_samples=100):
     """Load sample wafer data"""
     if DATA_PATH.exists():
@@ -269,16 +311,56 @@ if "View Patterns" in tab_pages:
         else:
             st.success(f"Model loaded: {model.n_clusters} patterns discovered")
             
-            # Show cluster summary
-            st.subheader("Pattern Summary")
-            for cluster_id, profile in model.cluster_profiles.items():
-                col1, col2, col3 = st.columns([1, 2, 2])
-                with col1:
-                    st.metric("Pattern", cluster_id)
-                with col2:
-                    st.metric("Wafers", profile['size'])
-                with col3:
-                    st.metric("Percentage", f"{profile['percentage']:.1f}%")
+            # Map clusters to labeled patterns
+            with st.spinner("Mapping discovered patterns to labeled data..."):
+                full_data = pickle.load(open(DATA_PATH, 'rb'))
+                X_all = full_data.get('X_train', full_data.get('X_test'))
+                y_all = full_data.get('y_train', full_data.get('y_test'))
+                cluster_mapping = map_clusters_to_labels(model, X_all, y_all)
+            
+            # Show cluster summary with names
+            st.subheader("Discovered Patterns")
+            
+            # Separate known and unknown patterns
+            known_patterns = {k: v for k, v in cluster_mapping.items() if v['is_known']}
+            unknown_patterns = {k: v for k, v in cluster_mapping.items() if not v['is_known']}
+            
+            if known_patterns:
+                st.markdown("### Known Patterns (Matched with Labeled Data)")
+                for cluster_id, info in sorted(known_patterns.items()):
+                    profile = model.cluster_profiles[cluster_id]
+                    with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers", expanded=True):
+                        col1, col2, col3, col4 = st.columns(4)
+                        with col1:
+                            st.metric("Pattern Name", info['name'])
+                        with col2:
+                            st.metric("Total Wafers", profile['size'])
+                        with col3:
+                            st.metric("Match Confidence", f"{info['confidence']:.1f}%")
+                        with col4:
+                            st.metric("Dataset %", f"{profile['percentage']:.1f}%")
+                        
+                        st.caption(f"Matched {info['matched_wafers']}/{info['total_wafers']} wafers to label '{info['name']}'")
+            
+            if unknown_patterns:
+                st.markdown("### Unknown/Noise Patterns (Need Classification)")
+                for cluster_id, info in sorted(unknown_patterns.items()):
+                    profile = model.cluster_profiles[cluster_id]
+                    with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers"):
+                        col1, col2, col3, col4 = st.columns(4)
+                        with col1:
+                            st.metric("Pattern Name", info['name'])
+                        with col2:
+                            st.metric("Total Wafers", profile['size'])
+                        with col3:
+                            st.metric("Match Confidence", f"{info['confidence']:.1f}%")
+                        with col4:
+                            st.metric("Dataset %", f"{profile['percentage']:.1f}%")
+                        
+                        if info['name'] == 'none':
+                            st.info("This cluster mostly contains 'none' (good wafers) - likely noise or edge cases")
+                        else:
+                            st.warning("Low confidence match - engineers should review and classify")
             
             st.markdown("---")
             
