@@ -697,13 +697,13 @@ if "Add New Pattern" in tab_pages:
             st.error("You do not have permission to add patterns")
             st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
             st.stop()
-    
-    kb = load_knowledge_base()
-    
-    if kb is None:
-        st.error("Knowledge base not found!")
-    else:
-        st.info("Define a new pattern and its causes")
+        
+        kb = load_knowledge_base()
+        
+        if kb is None:
+            st.error("Knowledge base not found!")
+        else:
+            st.info("Define a new pattern and its causes")
         
         # New pattern form
         with st.form("new_pattern"):
