@@ -60,10 +60,50 @@ def preprocess(max_samples):
 
 
 @cli.command()
-def discover():
+@click.option('--auto-tune/--no-auto-tune', default=True, help='Auto-tune parameters for 2-5 clusters')
+@click.option('--min-clusters', default=2, help='Minimum expected clusters')
+@click.option('--max-clusters', default=5, help='Maximum expected clusters')
+@click.option('--min-samples', default=None, type=int, help='OPTICS min_samples (None=auto)')
+@click.option('--xi', default=None, type=float, help='OPTICS xi parameter (None=auto)')
+def discover(auto_tune, min_clusters, max_clusters, min_samples, xi):
     """Discover patterns using OPTICS clustering (main feature)"""
-    from pattern_discovery import main
-    main()
+    import pickle
+    from pathlib import Path
+    from pattern_discovery import discover_patterns
+    
+    click.echo("Loading preprocessed data...")
+    data_file = Path('data/processed/preprocessed_data.pkl')
+    
+    if not data_file.exists():
+        click.echo("Error: Preprocessed data not found. Run 'preprocess' first.")
+        return
+    
+    with open(data_file, 'rb') as f:
+        data = pickle.load(f)
+    
+    X_train = data['X_train']
+    click.echo(f"Loaded {len(X_train)} wafer maps")
+    click.echo()
+    
+    # Discover patterns with optimization
+    model, clusters = discover_patterns(
+        X_train, 
+        min_samples=min_samples,
+        xi=xi,
+        auto_tune=auto_tune,
+        expected_clusters=(min_clusters, max_clusters),
+        visualize=False
+    )
+    
+    # Save model
+    output_dir = Path('data/models/pattern_discovery')
+    output_dir.mkdir(parents=True, exist_ok=True)
+    model_file = output_dir / 'pattern_discovery_model.pkl'
+    model.save(model_file)
+    
+    click.echo()
+    click.echo(f"Discovered {model.n_clusters} patterns")
+    click.echo(f"Model saved to {model_file}")
 
 
 @cli.command()
