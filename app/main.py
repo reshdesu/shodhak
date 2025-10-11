@@ -38,34 +38,54 @@ st.set_page_config(
     layout="wide"
 )
 
-# Custom CSS to remove gaps between images
+# Custom CSS to remove all gaps between images
 st.markdown("""
 <style>
-    /* Remove column gaps completely */
+    /* Remove ALL column gaps */
     [data-testid="column"] {
-        padding: 0px 1px !important;
+        padding: 0px !important;
+        margin: 0px !important;
+        gap: 0px !important;
     }
     
     /* Remove all space around images */
     .stImage {
         margin: 0px !important;
         padding: 0px !important;
+        line-height: 0 !important;
     }
     
     /* Remove gaps in image containers */
     div[data-testid="stImage"] {
         margin: 0px !important;
         padding: 0px !important;
+        line-height: 0 !important;
     }
     
-    /* Ultra compact layout */
+    /* Remove gaps in image elements */
+    img {
+        display: block !important;
+        margin: 0px !important;
+        padding: 0px !important;
+    }
+    
+    /* Ultra compact layout - zero gaps */
     div[data-testid="stVerticalBlock"] > div {
         gap: 0rem !important;
+        margin: 0px !important;
+        padding: 0px !important;
     }
     
     /* Remove spacing between rows */
+    div[data-testid="stHorizontalBlock"] {
+        gap: 0px !important;
+        margin: 0px !important;
+    }
+    
+    /* Compact row layout */
     .row-widget {
         margin: 0px !important;
+        gap: 0px !important;
     }
 </style>
 """, unsafe_allow_html=True)
