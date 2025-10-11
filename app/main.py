@@ -28,6 +28,7 @@ sys.path.insert(0, str(project_root / 'src'))
 from pattern_discovery import WaferPatternDiscovery, discover_patterns
 from audit_log import AuditLogger, compare_knowledge_bases
 from permissions import PermissionManager
+from pattern_capture import auto_capture_new_patterns, get_pending_review_patterns
 
 
 # Page config
@@ -280,6 +281,14 @@ elif page == "Edit Knowledge Base":
         st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
         st.stop()
     
+    # Check for patterns needing review
+    pending_patterns = get_pending_review_patterns(db)
+    if pending_patterns:
+        st.warning(f"ALERT: {len(pending_patterns)} new pattern(s) need review!")
+        with st.expander("Click to see patterns needing review"):
+            for pp in pending_patterns:
+                st.write(f"- **{pp['pattern_name']}** ({pp.get('characteristics', {}).get('cluster_size', 'Unknown')} wafers) - Auto-discovered, needs naming and cause identification")
+    
     kb = load_knowledge_base()
     
     if kb is None:
@@ -287,9 +296,37 @@ elif page == "Edit Knowledge Base":
     else:
         st.info("Edit the knowledge base below. Changes are saved immediately.")
         
-        # Select pattern to edit
-        pattern_names = [p['pattern_name'] for p in kb['patterns']]
-        selected_pattern = st.selectbox("Select Pattern to Edit", pattern_names)
+        # Separate patterns into reviewed and pending
+        reviewed_patterns = [p['pattern_name'] for p in kb['patterns'] 
+                            if not p['pattern_name'].startswith('Unknown-Pattern-')]
+        pending_pattern_names = [p['pattern_name'] for p in kb['patterns'] 
+                                if p['pattern_name'].startswith('Unknown-Pattern-')]
+        
+        # Show pending patterns first if any
+        if pending_pattern_names:
+            st.markdown("### NEW: Patterns Needing Review")
+            for pname in pending_pattern_names:
+                if st.button(f"Review: {pname}", key=f"review_{pname}"):
+                    st.session_state.selected_pattern = pname
+        
+        # Pattern selector
+        all_pattern_names = pending_pattern_names + reviewed_patterns
+        
+        default_idx = 0
+        if 'selected_pattern' in st.session_state and st.session_state.selected_pattern in all_pattern_names:
+            default_idx = all_pattern_names.index(st.session_state.selected_pattern)
+        
+        selected_pattern = st.selectbox("Select Pattern to Edit", all_pattern_names, index=default_idx)
+        st.session_state.selected_pattern = selected_pattern
+        
+        # Highlight if this is a new pattern
+        is_new_pattern = selected_pattern.startswith('Unknown-Pattern-')
+        if is_new_pattern:
+            st.warning("REVIEW REQUIRED: This is an auto-discovered pattern. Please review and update:")
+            st.write("1. Give it a proper name (edit below)")
+            st.write("2. Identify the root cause")
+            st.write("3. Update severity and yield impact")
+            st.write("4. Add appropriate actions")
         
         # Find the pattern
         pattern = next(p for p in kb['patterns'] if p['pattern_name'] == selected_pattern)
@@ -355,13 +392,30 @@ elif page == "Edit Knowledge Base":
         # Edit pattern details
         st.subheader(f"Edit Pattern Details: {selected_pattern}")
         
+        # For new patterns, allow renaming
+        if is_new_pattern:
+            new_name = st.text_input("New Pattern Name (rename from Unknown-Pattern-X)", 
+                                    value="",
+                                    placeholder="e.g., Wavy-Edge, Diagonal-Streak, etc.")
+            if new_name:
+                st.info(f"Will rename '{selected_pattern}' to '{new_name}' when you save")
+        else:
+            new_name = None
+        
         # Basic info
         col1, col2 = st.columns(2)
         with col1:
+            current_severity = pattern.get('severity', 'Unknown')
+            severity_options = ["Critical", "High", "Medium", "Low", "None", "Unknown"]
+            try:
+                severity_idx = severity_options.index(current_severity)
+            except ValueError:
+                severity_idx = severity_options.index("Unknown")
+            
             severity = st.selectbox(
                 "Severity", 
-                ["Critical", "High", "Medium", "Low", "None"],
-                index=["Critical", "High", "Medium", "Low", "None"].index(pattern.get('severity', 'Medium'))
+                severity_options,
+                index=severity_idx
             )
         
         with col2:
@@ -429,6 +483,20 @@ elif page == "Edit Knowledge Base":
             save_button = st.button("Save Changes", type="primary")
         
         if save_button:
+            # Handle renaming if new pattern
+            if is_new_pattern and new_name:
+                # Update pattern name
+                old_name = pattern['pattern_name']
+                pattern['pattern_name'] = new_name
+                pattern['aliases'] = [new_name.lower(), new_name.replace('-', ' ').lower()]
+                
+                # Mark as reviewed
+                if 'characteristics' not in pattern:
+                    pattern['characteristics'] = {}
+                pattern['characteristics']['status'] = 'reviewed'
+                
+                st.info(f"Pattern renamed: '{old_name}' to '{new_name}'")
+            
             # Update pattern
             pattern['severity'] = severity
             pattern['typical_yield_impact'] = yield_impact
@@ -436,10 +504,16 @@ elif page == "Edit Knowledge Base":
             pattern['recommended_actions'] = recommended_actions
             
             # Save knowledge base with audit
-            changes_summary = f"Updated {selected_pattern}: {save_notes}" if save_notes else f"Updated {selected_pattern}"
+            if is_new_pattern and new_name:
+                changes_summary = f"Reviewed and named new pattern: '{selected_pattern}' to '{new_name}'"
+            else:
+                changes_summary = f"Updated {selected_pattern}: {save_notes}" if save_notes else f"Updated {selected_pattern}"
+            
             save_knowledge_base(kb, st.session_state.username, changes_summary)
             
             st.success("Knowledge base updated successfully!")
+            if is_new_pattern and new_name:
+                st.success(f"New pattern '{new_name}' is now ready for production use!")
             st.info(f"Change logged for user: {st.session_state.username}")
             st.balloons()
 
@@ -694,6 +768,20 @@ elif page == "Train Model":
                     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
                     model.save(str(MODEL_PATH))
                     
+                    progress_bar.progress(95)
+                    status_text.text("Capturing new patterns...")
+                    
+                    # Auto-capture new patterns
+                    new_patterns = []
+                    if y_train is not None:
+                        new_patterns = auto_capture_new_patterns(
+                            model=model,
+                            cluster_labels=cluster_labels,
+                            true_labels=y_train,
+                            trained_by=st.session_state.username,
+                            db=db
+                        )
+                    
                     progress_bar.progress(100)
                     status_text.text("Training complete!")
                     
@@ -702,11 +790,17 @@ elif page == "Train Model":
                         username=st.session_state.username,
                         changes_summary=f"Retrained model: {training_reason}",
                         affected_patterns=['Model Training'],
-                        notes=f"New model: {model.n_clusters} patterns, params: min_samples={model.min_samples}, xi={model.xi}"
+                        notes=f"New model: {model.n_clusters} patterns, params: min_samples={model.min_samples}, xi={model.xi}. New patterns discovered: {len(new_patterns)}"
                     )
                     
                     # Show results
                     st.success("Model training completed successfully!")
+                    
+                    if new_patterns:
+                        st.info(f"Discovered {len(new_patterns)} new pattern(s) that don't match existing labels!")
+                        st.write("New patterns added to knowledge base for your review:")
+                        for np_entry in new_patterns:
+                            st.write(f"- {np_entry['pattern_name']} ({np_entry['characteristics']['cluster_size']} wafers)")
                     
                     col1, col2, col3 = st.columns(3)
                     with col1:
