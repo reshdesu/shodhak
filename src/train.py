@@ -292,6 +292,11 @@ def train_model(config_path='../config.yaml'):
 
 
 if __name__ == "__main__":
-    train_model()
+    import argparse
+    parser = argparse.ArgumentParser(description='Train Wafer Map Classification Model')
+    parser.add_argument('--config', type=str, default='../config.yaml',
+                       help='Path to config file')
+    args = parser.parse_args()
+    train_model(args.config)
 
 

@@ -158,6 +158,24 @@ def preprocess_data(config_path='../config.yaml'):
 
 
 if __name__ == "__main__":
-    preprocess_data()
+    import argparse
+    parser = argparse.ArgumentParser(description='Preprocess WM-811K Dataset')
+    parser.add_argument('--config', type=str, default='../config.yaml',
+                       help='Path to config file')
+    parser.add_argument('--max-samples', type=int, default=None,
+                       help='Maximum samples to process (for quick testing)')
+    args = parser.parse_args()
+    
+    # Temporarily modify extraction if max_samples specified
+    if args.max_samples:
+        print(f"\n⚡ QUICK TEST MODE: Processing only {args.max_samples} samples\n")
+        import data_loader
+        original_func = data_loader.extract_wafer_maps_and_labels
+        def quick_extract(*args_inner, **kwargs_inner):
+            kwargs_inner['max_samples'] = args.max_samples
+            return original_func(*args_inner, **kwargs_inner)
+        data_loader.extract_wafer_maps_and_labels = quick_extract
+    
+    preprocess_data(args.config)
 
 
