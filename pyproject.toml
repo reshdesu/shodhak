@@ -28,8 +28,6 @@ dependencies = [
     "click>=8.1.0",
 ]
 
-[project.scripts]
-shodhak = "cli.main:main"
 
 [project.optional-dependencies]
 dev = [

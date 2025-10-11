@@ -13,14 +13,11 @@ Can be run with: uv run shodhak.py <command>
 """
 
 import click
-from cli.commands import (
-    preprocess_cmd,
-    discover_cmd,
-    classify_cmd,
-    evaluate_cmd,
-    predict_cmd,
-    deep_cmd
-)
+import sys
+from pathlib import Path
+
+# Add src to path
+sys.path.insert(0, str(Path(__file__).parent / 'src'))
 
 
 @click.group()
@@ -39,37 +36,53 @@ def cli():
               help='Maximum samples to process (for quick testing)')
 def preprocess(max_samples):
     """Preprocess the WM-811K dataset"""
-    preprocess_cmd(max_samples)
+    from preprocess import preprocess_data
+    import data_loader
+    
+    if max_samples:
+        print(f"\nQuick test mode: Processing only {max_samples} samples\n")
+        original_func = data_loader.extract_wafer_maps_and_labels
+        def quick_extract(*args_inner, **kwargs_inner):
+            kwargs_inner['max_samples'] = max_samples
+            return original_func(*args_inner, **kwargs_inner)
+        data_loader.extract_wafer_maps_and_labels = quick_extract
+    
+    preprocess_data()
 
 
 @cli.command()
 def discover():
     """Discover patterns using OPTICS clustering (unsupervised)"""
-    discover_cmd()
+    from pattern_discovery import main
+    main()
 
 
 @cli.command()
 def classify():
     """Train classical ML models (Random Forest, Gradient Boosting, etc.)"""
-    classify_cmd()
+    from train_classical import main
+    main()
 
 
 @cli.command()
 def deep():
     """Train deep learning CNN model"""
-    deep_cmd()
+    from train import train_model
+    train_model()
 
 
 @cli.command()
 def evaluate():
     """Run comprehensive cross-validation evaluation"""
-    evaluate_cmd()
+    from comprehensive_evaluation import main
+    main()
 
 
 @cli.command()
 def predict():
     """Predict on sample wafer maps"""
-    predict_cmd()
+    from predict import main
+    main()
 
 
 if __name__ == "__main__":
