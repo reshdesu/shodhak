@@ -337,27 +337,35 @@ if "Edit Knowledge Base" in tab_pages:
             st.subheader(f"Pattern Samples: {selected_pattern}")
             
             # Controls for sample display
-            col_a, col_b, col_c = st.columns([2, 1, 1])
+            col_a, col_b = st.columns([3, 1])
             with col_a:
                 num_samples = st.slider(
                     "Number of samples to show", 
                     min_value=4, 
                     max_value=20, 
-                    value=4, 
-                    step=4,
+                    value=8, 
+                    step=1,
                     key=f"num_samples_{selected_pattern}"
                 )
             with col_b:
-                cols_per_row = st.selectbox(
-                    "Columns", 
-                    [4, 5, 6], 
-                    index=0,
-                    key=f"cols_{selected_pattern}"
-                )
-            with col_c:
+                st.write("")  # Spacer
                 if st.button("Refresh Samples", key=f"refresh_{selected_pattern}"):
                     # Force new random selection
                     st.session_state[f"sample_seed_{selected_pattern}"] = np.random.randint(0, 10000)
+            
+            # Auto-calculate optimal columns based on sample count
+            if num_samples <= 4:
+                cols_per_row = 4
+            elif num_samples <= 6:
+                cols_per_row = 3
+            elif num_samples <= 9:
+                cols_per_row = 3
+            elif num_samples <= 12:
+                cols_per_row = 4
+            elif num_samples <= 15:
+                cols_per_row = 5
+            else:
+                cols_per_row = 5
             
             # Try to load samples from labeled data first
             if DATA_PATH.exists():
