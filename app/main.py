@@ -425,7 +425,7 @@ if "Edit Knowledge Base" in tab_pages:
             st.subheader(f"Pattern Samples: {selected_pattern}")
             
             # Controls for sample display
-            col_a, col_b, col_c, col_d = st.columns([0.5, 0.5, 0.8, 3.2])
+            col_a, col_b, col_c, col_d = st.columns([0.5, 0.5, 0.6, 3.4])
             with col_a:
                 num_samples = st.number_input(
                     "Samples", 
@@ -442,15 +442,21 @@ if "Edit Knowledge Base" in tab_pages:
                     # Force new random selection
                     st.session_state[f"sample_seed_{selected_pattern}"] = np.random.randint(0, 10000)
             with col_c:
-                cols_per_row = st.slider(
+                size_options = {
+                    "Tiny": 32,
+                    "Small": 24,
+                    "Medium": 16,
+                    "Large": 12,
+                    "XLarge": 8,
+                    "Huge": 4
+                }
+                size_choice = st.selectbox(
                     "Size",
-                    min_value=4,
-                    max_value=32,
-                    value=16,
-                    step=2,
-                    key=f"cols_{selected_pattern}",
-                    help="Fewer = larger images, More = smaller images"
+                    options=list(size_options.keys()),
+                    index=2,  # Default to Medium
+                    key=f"size_{selected_pattern}"
                 )
+                cols_per_row = size_options[size_choice]
             with col_d:
                 pass  # Empty column for spacing
             
