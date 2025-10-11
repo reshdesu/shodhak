@@ -99,8 +99,12 @@ def extract_wafer_maps_and_labels(df: pd.DataFrame,
         if remove_none and failure_type.lower() == 'none':
             continue
         
-        # Get label from class mapping
-        label = class_mapping.get(failure_type, -1)
+        # Get label from class mapping (case-insensitive)
+        label = -1
+        for class_name, class_id in class_mapping.items():
+            if class_name.lower() == failure_type.lower():
+                label = class_id
+                break
         
         if label == -1:
             continue
