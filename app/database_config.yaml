@@ -1,0 +1,47 @@
+# Database Configuration for Shodhak App
+# 
+# Supports SQLite (dev) and SQL Server (production)
+# Switch between them by changing 'active_database'
+
+active_database: sqlite  # Options: 'sqlite' or 'sqlserver'
+
+# SQLite Configuration (Development)
+sqlite:
+  database_path: "data/db/shodhak.db"
+  description: "Local SQLite database for development"
+  
+# SQL Server Configuration (Production)
+sqlserver:
+  # Connection string format
+  driver: "{ODBC Driver 17 for SQL Server}"
+  server: "your-server.database.windows.net"
+  database: "shodhak_prod"
+  
+  # Authentication options:
+  
+  # Option 1: SQL Server Authentication
+  username: "shodhak_user"
+  password: "${DB_PASSWORD}"  # Read from environment variable
+  
+  # Option 2: Windows Authentication
+  # trusted_connection: "yes"
+  
+  # Option 3: Azure AD Authentication
+  # authentication: "ActiveDirectoryIntegrated"
+  
+  # Additional options
+  encrypt: "yes"
+  trust_server_certificate: "no"
+  connection_timeout: 30
+  
+  description: "Production SQL Server database"
+
+# Environment variable overrides
+# You can override any setting with environment variables:
+# - DB_TYPE: 'sqlite' or 'sqlserver'
+# - DB_PATH: path for SQLite
+# - DB_SERVER: SQL Server hostname
+# - DB_NAME: database name
+# - DB_USER: username
+# - DB_PASSWORD: password
+

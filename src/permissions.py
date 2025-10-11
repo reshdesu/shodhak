@@ -2,6 +2,7 @@
 Role-Based Access Control System
 
 Manages user permissions for the Shodhak app.
+Now uses database instead of YAML for production deployments.
 """
 
 import yaml
@@ -12,26 +13,47 @@ from typing import Dict, List, Optional
 class PermissionManager:
     """Manage user permissions"""
     
-    def __init__(self, config_path: str = "app/config.yaml"):
-        self.config_path = Path(config_path)
-        self.config = self._load_config()
+    def __init__(self, db=None, config_path: str = None):
+        """
+        Initialize permission manager
+        
+        Args:
+            db: DatabaseManager instance (preferred)
+            config_path: YAML config path (fallback for backward compatibility)
+        """
+        self.db = db
+        self.config_path = Path(config_path) if config_path else None
+        self.config = None
+        
+        # Use database if available, otherwise YAML
+        if self.db is None and self.config_path and self.config_path.exists():
+            self.config = self._load_config()
     
     def _load_config(self) -> Dict:
-        """Load configuration"""
-        if not self.config_path.exists():
-            # Return default config
-            return {
-                'default_user': {
-                    'role': 'viewer',
-                    'permissions': ['view_patterns']
-                }
-            }
+        """Load configuration from YAML (fallback)"""
+        if self.config_path and self.config_path.exists():
+            with open(self.config_path, 'r') as f:
+                return yaml.safe_load(f)
         
-        with open(self.config_path, 'r') as f:
-            return yaml.safe_load(f)
+        # Return default config
+        return {
+            'default_user': {
+                'role': 'viewer',
+                'permissions': ['view_patterns']
+            }
+        }
     
     def get_user_permissions(self, username: str) -> List[str]:
         """Get list of permissions for a user"""
+        # Try database first
+        if self.db:
+            perms = self.db.get_user_permissions(username)
+            if perms:
+                return perms
+            # Return default
+            return ['view_patterns']
+        
+        # Fallback to YAML
         users = self.config.get('users', {})
         
         if username in users:
@@ -43,6 +65,14 @@ class PermissionManager:
     
     def get_user_role(self, username: str) -> str:
         """Get user role"""
+        # Try database first
+        if self.db:
+            user = self.db.get_user(username)
+            if user:
+                return user.get('role', 'viewer')
+            return 'viewer'
+        
+        # Fallback to YAML
         users = self.config.get('users', {})
         
         if username in users:
@@ -78,6 +108,12 @@ class PermissionManager:
     
     def get_all_users(self) -> List[str]:
         """Get list of all configured users"""
+        # Try database first
+        if self.db:
+            users = self.db.get_all_users()
+            return [u['username'] for u in users]
+        
+        # Fallback to YAML
         users = self.config.get('users', {})
         return list(users.keys())
     
@@ -87,8 +123,14 @@ class PermissionManager:
         return [username for username, data in users.items() 
                 if data.get('role') == role]
     
-    def add_user(self, username: str, role: str, permissions: List[str]):
+    def add_user(self, username: str, role: str, permissions: List[str], created_by: str = 'admin'):
         """Add or update user permissions"""
+        # Try database first
+        if self.db:
+            self.db.add_user(username, role, permissions, created_by)
+            return
+        
+        # Fallback to YAML
         if 'users' not in self.config:
             self.config['users'] = {}
         
@@ -98,8 +140,9 @@ class PermissionManager:
         }
         
         # Save config
-        with open(self.config_path, 'w') as f:
-            yaml.dump(self.config, f, default_flow_style=False, sort_keys=False)
+        if self.config_path:
+            with open(self.config_path, 'w') as f:
+                yaml.dump(self.config, f, default_flow_style=False, sort_keys=False)
     
     def remove_user(self, username: str):
         """Remove user"""
@@ -112,6 +155,17 @@ class PermissionManager:
     
     def get_training_config(self) -> Dict:
         """Get training configuration"""
+        # Try database first
+        if self.db:
+            return {
+                'auto_tune': self.db.get_config('training.auto_tune', True),
+                'min_clusters': self.db.get_config('training.min_clusters', 2),
+                'max_clusters': self.db.get_config('training.max_clusters', 5),
+                'use_labels': self.db.get_config('training.use_labels', False),
+                'require_approval': self.db.get_config('training.require_approval', True)
+            }
+        
+        # Fallback to YAML
         return self.config.get('training', {
             'auto_tune': True,
             'min_clusters': 2,

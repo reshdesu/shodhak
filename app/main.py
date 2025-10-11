@@ -43,9 +43,15 @@ KNOWLEDGE_BASE_PATH = project_root / "data/knowledge/pattern_causes.yaml"
 MODEL_PATH = project_root / "data/models/pattern_discovery/pattern_discovery_model.pkl"
 DATA_PATH = project_root / "data/processed/preprocessed_data.pkl"
 
+# Initialize database
+from database import get_db
+
+# Get database instance (reads from app/database_config.yaml)
+db = get_db()
+
 # Initialize systems
 audit_logger = AuditLogger(str(project_root / "data/logs/audit.json"))
-perm_manager = PermissionManager(str(Path(__file__).parent / "config.yaml"))
+perm_manager = PermissionManager(db=db, config_path=str(Path(__file__).parent / "config.yaml"))
 
 
 def load_knowledge_base():
