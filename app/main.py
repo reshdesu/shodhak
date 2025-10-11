@@ -339,10 +339,10 @@ if "Edit Knowledge Base" in tab_pages:
             st.subheader(f"Pattern Samples: {selected_pattern}")
             
             # Controls for sample display
-            col_a, col_b = st.columns([2, 1])
+            col_a, col_b, col_c = st.columns([1, 1, 3])
             with col_a:
                 num_samples = st.number_input(
-                    "Number of samples to show", 
+                    "Samples", 
                     min_value=1, 
                     max_value=50, 
                     value=20, 
@@ -351,9 +351,12 @@ if "Edit Knowledge Base" in tab_pages:
                 )
             with col_b:
                 st.write("")  # Spacer
-                if st.button("Refresh Samples", key=f"refresh_{selected_pattern}"):
+                st.write("")  # Spacer
+                if st.button("Refresh", key=f"refresh_{selected_pattern}"):
                     # Force new random selection
                     st.session_state[f"sample_seed_{selected_pattern}"] = np.random.randint(0, 10000)
+            with col_c:
+                pass  # Empty column for spacing
             
             # Auto-calculate optimal columns based on sample count
             if num_samples <= 5:
@@ -417,7 +420,7 @@ if "Edit Knowledge Base" in tab_pages:
                                     if sample_idx < num_to_show:
                                         with cols[col_idx]:
                                             fig = plot_wafer(X_data[sample_indices[sample_idx]])
-                                            st.pyplot(fig)
+                                            st.pyplot(fig, use_container_width=False)
                                             st.caption(f"Sample {sample_idx+1}")
                                             plt.close(fig)
                             
