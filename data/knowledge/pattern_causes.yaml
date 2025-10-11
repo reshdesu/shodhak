@@ -1,0 +1,281 @@
+# Pattern Cause Knowledge Base
+# Maps defect patterns to known root causes and recommended actions
+#
+# This file can be updated as domain knowledge grows
+# Patterns can be matched by:
+# - cluster_id: ID assigned by OPTICS clustering
+# - pattern_name: Human-readable name (Center, Edge, etc.)
+# - characteristics: Feature-based matching
+
+patterns:
+  # Center defects
+  - pattern_name: "Center"
+    aliases: ["center"]
+    characteristics:
+      center_density_high: true
+      center_of_mass_near_origin: true
+    causes:
+      - cause: "Chuck vacuum leak"
+        probability: "High"
+        description: "Wafer not properly secured during processing"
+        indicators: ["Defects concentrated in center", "Circular pattern"]
+        
+      - cause: "Spin coating non-uniformity"
+        probability: "Medium"
+        description: "Photoresist application issue in center region"
+        indicators: ["Center thickness variation", "Process step timing"]
+        
+      - cause: "Ion implantation shadowing"
+        probability: "Low"
+        description: "Center region receiving different ion dose"
+        indicators: ["Center-specific doping issues"]
+    
+    recommended_actions:
+      - "Check chuck vacuum pressure"
+      - "Inspect wafer flatness"
+      - "Verify spin coating parameters"
+      - "Review ion implantation alignment"
+    
+    severity: "High"
+    typical_yield_impact: "20%"  # Average of 15-30% range
+
+  # Donut/Ring defects
+  - pattern_name: "Donut"
+    aliases: ["donut", "ring", "scratch"]
+    characteristics:
+      edge_density_high: true
+      center_density_low: true
+    causes:
+      - cause: "CMP (Chemical Mechanical Polishing) non-uniformity"
+        probability: "High"
+        description: "Polishing pad wear causing ring pattern"
+        indicators: ["Annular defect distribution", "Thickness variation"]
+        
+      - cause: "Etch process edge effect"
+        probability: "Medium"
+        description: "Non-uniform etching at specific radius"
+        indicators: ["Ring at consistent radius", "Etch rate variation"]
+        
+      - cause: "Wafer carrier mechanical stress"
+        probability: "Low"
+        description: "Pressure ring causing stress pattern"
+        indicators: ["Consistent ring location across wafers"]
+    
+    recommended_actions:
+      - "Replace or condition CMP pad"
+      - "Adjust polishing pressure profile"
+      - "Check etch uniformity across wafer"
+      - "Inspect wafer carrier for damage"
+    
+    severity: "Medium"
+    typical_yield_impact: "15%"  # Average of 10-20% range
+
+  # Edge defects
+  - pattern_name: "Edge-Ring"
+    aliases: ["edge-ring", "edge"]
+    characteristics:
+      edge_density_high: true
+      radial_std_high: true
+    causes:
+      - cause: "Edge bead removal (EBR) failure"
+        probability: "High"
+        description: "Photoresist buildup at wafer edge"
+        indicators: ["Edge exclusion zone defects", "Resist residue"]
+        
+      - cause: "Wafer handling damage"
+        probability: "Medium"
+        description: "Robot or cassette contact with edge"
+        indicators: ["Edge chipping", "Mechanical marks"]
+        
+      - cause: "Plasma etch edge effect"
+        probability: "Medium"
+        description: "Non-uniform plasma density at edge"
+        indicators: ["Edge overetch or underetch"]
+    
+    recommended_actions:
+      - "Verify EBR process settings"
+      - "Inspect wafer handling equipment"
+      - "Check edge exclusion zone width"
+      - "Calibrate plasma uniformity"
+    
+    severity: "Medium"
+    typical_yield_impact: "10%"  # Average of 5-15% range
+
+  # Loc/Local defects (localized defect patterns)
+  - pattern_name: "Loc"
+    aliases: ["loc", "local"]
+    characteristics:
+      defect_count_low: true
+      defect_clusters_small: true
+    causes:
+      - cause: "Particle contamination"
+        probability: "High"
+        description: "Random particles on wafer or equipment"
+        indicators: ["Isolated defects", "Random distribution"]
+        
+      - cause: "Lithography focus error"
+        probability: "Medium"
+        description: "Local focus variation during exposure"
+        indicators: ["Pattern fidelity issues", "CD variation"]
+        
+      - cause: "Previous layer defect propagation"
+        probability: "Low"
+        description: "Defect from earlier process step"
+        indicators: ["Consistent location across process steps"]
+    
+    recommended_actions:
+      - "Clean process chamber"
+      - "Check air filtration system"
+      - "Verify lithography focus uniformity"
+      - "Inspect wafer surface before processing"
+    
+    severity: "Low"
+    typical_yield_impact: "5%"  # Average of 2-8% range
+
+  # Edge-Loc defects (edge localized)
+  - pattern_name: "Edge-Loc"
+    aliases: ["edge-loc", "edgeloc"]
+    characteristics:
+      edge_density_high: true
+      localized_pattern: true
+    causes:
+      - cause: "Localized edge damage or contamination"
+        probability: "High"
+        description: "Defects concentrated in specific edge area"
+        indicators: ["Edge-specific defects", "Localized pattern"]
+        
+      - cause: "Wafer edge handling issue"
+        probability: "Medium"
+        description: "Contact with edge during handling"
+        indicators: ["Consistent edge location", "Mechanical damage"]
+    
+    recommended_actions:
+      - "Inspect wafer handling at edge"
+      - "Check edge exclusion zone"
+      - "Review EBR process"
+    
+    severity: "Medium"
+    typical_yield_impact: "12%"
+
+  # Random defects
+  - pattern_name: "Random"
+    aliases: ["random"]
+    characteristics:
+      defect_distribution_random: true
+      no_clear_spatial_pattern: true
+    causes:
+      - cause: "Random particle contamination"
+        probability: "High"
+        description: "Scattered particles across wafer"
+        indicators: ["Random distribution", "No spatial pattern"]
+        
+      - cause: "Tool cleanliness issues"
+        probability: "Medium"
+        description: "General contamination in process chamber"
+        indicators: ["No pattern", "Varying defect sizes"]
+    
+    recommended_actions:
+      - "Clean process chamber"
+      - "Check air filtration"
+      - "Verify wafer cleaning process"
+    
+    severity: "Medium"
+    typical_yield_impact: "8%"
+
+  # Near-full defects
+  - pattern_name: "Near-Full"
+    aliases: ["near-full", "nearfull"]
+    characteristics:
+      defect_density_high: true
+      uniform_distribution: true
+    causes:
+      - cause: "Severe contamination event"
+        probability: "High"
+        description: "Major particle or chemical contamination"
+        indicators: ["High defect density", "Uniform distribution"]
+        
+      - cause: "Process tool failure"
+        probability: "High"
+        description: "Equipment malfunction affecting entire wafer"
+        indicators: ["Abnormal process parameters", "Tool alarms"]
+        
+      - cause: "Incorrect process recipe"
+        probability: "Medium"
+        description: "Wrong parameters loaded"
+        indicators: ["Batch-wide issue", "Recipe mismatch"]
+    
+    recommended_actions:
+      - "Quarantine affected lot"
+      - "Perform tool maintenance"
+      - "Verify process recipe"
+      - "Check contamination sources"
+    
+    severity: "Critical"
+    typical_yield_impact: "90%"  # Average of 80-100% range
+
+  # Scratch defects
+  - pattern_name: "Scratch"
+    aliases: ["scratch"]
+    characteristics:
+      linear_pattern: true
+      high_aspect_ratio: true
+    causes:
+      - cause: "Mechanical damage during handling"
+        probability: "High"
+        description: "Wafer contact with equipment or cassette"
+        indicators: ["Linear defect pattern", "Scratch marks"]
+        
+      - cause: "CMP pad debris"
+        probability: "Medium"
+        description: "Hard particle trapped in polishing pad"
+        indicators: ["Circular scratch pattern", "Repeating across wafers"]
+    
+    recommended_actions:
+      - "Inspect wafer handling equipment"
+      - "Check cassette for burrs or damage"
+      - "Replace CMP pad"
+      - "Verify wafer robot alignment"
+    
+    severity: "High"
+    typical_yield_impact: "25%"
+
+  # None/Good wafers
+  - pattern_name: "None"
+    aliases: ["none", "good", "pass"]
+    characteristics:
+      defect_density_very_low: true
+    causes:
+      - cause: "Normal process variation"
+        probability: "High"
+        description: "Acceptable background defect level"
+        indicators: ["Low defect count", "Within spec"]
+    
+    recommended_actions:
+      - "Continue normal processing"
+      - "Monitor for trend changes"
+    
+    severity: "None"
+    typical_yield_impact: "1%"  # Average of 0-2% range
+
+# Novel/Unknown patterns
+novel_pattern:
+  default_response:
+    cause: "Unknown - requires investigation"
+    description: "This pattern does not match any known defect signature"
+    recommended_actions:
+      - "Flag for engineer review"
+      - "Collect additional wafer data"
+      - "Review recent process changes"
+      - "Check for new contamination sources"
+      - "Consider adding to pattern knowledge base"
+    severity: "Unknown"
+    investigation_priority: "High"
+
+# General guidelines for pattern interpretation
+interpretation_guidelines:
+  high_confidence: "> 0.7 - Pattern clearly matches known signature"
+  medium_confidence: "0.4 - 0.7 - Partial match, consider multiple causes"
+  low_confidence: "< 0.4 - Uncertain match, treat as novel pattern"
+  
+  noise_interpretation: "Wafer flagged as noise may have too few defects or too complex a pattern for clustering"
+
