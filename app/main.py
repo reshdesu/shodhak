@@ -491,7 +491,8 @@ if "Edit Knowledge Base" in tab_pages:
                                 grid_html += img
                             grid_html += '</div>'
                             
-                            st.markdown(grid_html, unsafe_allow_html=True)
+                            # Add unique identifier to force re-render when num_samples changes
+                            st.markdown(grid_html + f'<!-- {num_samples} samples -->', unsafe_allow_html=True)
                             
                             st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
                         else:
