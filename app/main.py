@@ -1010,7 +1010,7 @@ if "User Management" in tab_pages:
         if not perm_manager.can_train_model(st.session_state.username):
             st.error("You do not have permission to manage users")
             st.stop()
-    
+        
         st.info("Manage user roles and permissions")
         
         # Current users
@@ -1059,10 +1059,10 @@ if "Audit Log" in tab_pages:
         if not perm_manager.can_view_audit(st.session_state.username):
             st.error("You do not have permission to view audit logs")
             st.stop()
-    
+        
         st.info("Track all changes to the pattern knowledge base")
         
-    # Statistics
+        # Statistics
         st.subheader("Overview")
         stats = audit_logger.get_statistics()
         
@@ -1171,17 +1171,17 @@ if "Audit Log" in tab_pages:
 
 
 # Footer
-    st.sidebar.markdown("---")
-    st.sidebar.markdown("### About")
-    st.sidebar.info("""
-    **Shodhak Pattern Management**
+        st.sidebar.markdown("---")
+        st.sidebar.markdown("### About")
+        st.sidebar.info("""
+        **Shodhak Pattern Management**
 
-    This app allows engineers to:
-    - Review discovered patterns
-    - Update the knowledge base
-    - Add new pattern definitions
-    - Test diagnosis system
+        This app allows engineers to:
+        - Review discovered patterns
+        - Update the knowledge base
+        - Add new pattern definitions
+        - Test diagnosis system
 
-    Knowledge base: `data/knowledge/pattern_causes.yaml`
-    """)
+        Knowledge base: `data/knowledge/pattern_causes.yaml`
+        """)
 
