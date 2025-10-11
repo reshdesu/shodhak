@@ -28,7 +28,7 @@ from typing import Dict, List, Tuple
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-from classical_models import extract_spatial_features
+from features import extract_spatial_features
 
 
 class WaferPatternDiscovery:

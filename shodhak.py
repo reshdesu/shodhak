@@ -3,6 +3,15 @@
 # requires-python = ">=3.9"
 # dependencies = [
 #     "click>=8.1.0",
+#     "numpy>=1.24.0",
+#     "pandas>=2.0.0",
+#     "scikit-learn>=1.3.0",
+#     "scipy>=1.11.0",
+#     "matplotlib>=3.7.0",
+#     "seaborn>=0.12.0",
+#     "tqdm>=4.65.0",
+#     "pyyaml>=6.0",
+#     "hdbscan>=0.8.0",
 # ]
 # ///
 """
@@ -52,37 +61,23 @@ def preprocess(max_samples):
 
 @cli.command()
 def discover():
-    """Discover patterns using OPTICS clustering (unsupervised)"""
+    """Discover patterns using OPTICS clustering (main feature)"""
     from pattern_discovery import main
     main()
 
 
 @cli.command()
-def classify():
-    """Train classical ML models (Random Forest, Gradient Boosting, etc.)"""
-    from train_classical import main
+def visualize():
+    """Visualize wafer maps and patterns"""
+    from visualize import main
     main()
 
 
 @cli.command()
-def deep():
-    """Train deep learning CNN model"""
-    from train import train_model
-    train_model()
-
-
-@cli.command()
-def evaluate():
-    """Run comprehensive cross-validation evaluation"""
-    from comprehensive_evaluation import main
-    main()
-
-
-@cli.command()
-def predict():
-    """Predict on sample wafer maps"""
-    from predict import main
-    main()
+def compare():
+    """Compare different unsupervised clustering algorithms"""
+    from clustering_comparison import compare_algorithms
+    compare_algorithms()
 
 
 if __name__ == "__main__":

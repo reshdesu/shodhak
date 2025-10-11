@@ -1,7 +1,7 @@
 [project]
 name = "shodhak"
 version = "0.1.0"
-description = "WM-811K Wafer Map Defect Pattern Discovery and Classification"
+description = "Unsupervised wafer defect pattern discovery using OPTICS clustering"
 authors = [
     {name = "Claude"}
 ]
@@ -26,6 +26,7 @@ dependencies = [
     "pillow>=10.0.0",
     "opencv-python>=4.8.0",
     "click>=8.1.0",
+    "hdbscan>=0.8.40",
 ]
 
 

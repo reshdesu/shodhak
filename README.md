@@ -1,8 +1,27 @@
 # Shodhak - Wafer Defect Pattern Discovery
 
-Production-ready system for discovering and tracking evolving semiconductor wafer defect patterns.
+**Unsupervised pattern discovery for semiconductor wafer defects using OPTICS clustering.**
 
-**Key Innovation:** Uses OPTICS clustering to automatically discover patterns and detect novel defects, without requiring fixed pattern assumptions.
+Handles the real-world scenario where defect patterns evolve, change, and new unknown patterns emerge.
+
+## The Problem
+
+Traditional wafer defect classification assumes:
+- Patterns are fixed ("Center", "Donut", "Edge-Ring")
+- All defect types are known in advance
+- Patterns never change
+
+**Reality:** Manufacturing processes evolve, new defects emerge, patterns drift over time.
+
+## The Solution: OPTICS Pattern Discovery
+
+**OPTICS** (Ordering Points To Identify the Clustering Structure)
+
+Automatically:
+- Discovers natural pattern groups (no need to specify how many)
+- Identifies novel/anomalous wafers (flags unknown defects)
+- Handles varying densities (rare and common defects)
+- No labels required
 
 ## Quick Start
 
@@ -10,282 +29,180 @@ Production-ready system for discovering and tracking evolving semiconductor wafe
 # Setup
 git clone https://github.com/reshdesu/shodhak.git
 cd shodhak
-uv sync  # Creates venv and installs all dependencies from pyproject.toml
+uv sync
 
-# Download dataset (or place LSWMD.pkl in data/raw/)
+# Download dataset
 ./scripts/download_dataset.sh
 
-# Quick test (2-3 minutes with 10K samples)
-./shodhak preprocess --max-samples 10000
-./shodhak classify
-
-# Or discover patterns automatically (unsupervised)
-./shodhak discover
+# Discover patterns (unsupervised, no labels needed)
+uv run shodhak.py discover
 ```
 
-## The Problem
+## Usage
 
-**Traditional Classification Assumes:**
-- Defect patterns are fixed ("Center", "Donut", "Edge-Ring")
-- These patterns never change
-- All pattern types are known in advance
-
-**Manufacturing Reality:**
-- Patterns EVOLVE as processes change
-- NEW unknown patterns emerge
-- Pattern signatures DRIFT over time
-- Cannot assume patterns are static
-
-## The Solution
-
-**Three complementary approaches:**
-
-### 1. Pattern Discovery (OPTICS) - For Unknown/Evolving Patterns
+### Discover Patterns
 
 ```bash
-./shodhak discover
+# Run pattern discovery on the dataset
+uv run shodhak.py discover
 ```
 
-**What it does:**
-- Automatically discovers N pattern groups (no labels needed)
-- Identifies novel/anomalous wafers
-- Handles pattern evolution
-- Flags unknown defects for engineer review
+**Output:**
+```
+Discovered 8 distinct pattern groups
+Noise points: 5,614 (81.8%)
+Silhouette score: 0.76 (excellent)
 
-**Results:**
-- Discovered: 8 distinct pattern groups
-- Noise points: 81.8% (novel or no-pattern wafers)
-- Silhouette score: 0.76 (excellent)
+Pattern 0: 1,378 wafers (20.1%)
+Pattern 1: 371 wafers (5.4%)
+Pattern 2: 165 wafers (2.4%)
+...
+```
 
-**Use when:** Patterns can change, new defects emerge, no labels available
+### Analyze New Wafers
 
-### 2. Classical ML Classification - For Known Patterns
+```python
+from src.pattern_discovery import WaferPatternDiscovery
+
+# Load discovered patterns
+model = WaferPatternDiscovery.load('data/models/pattern_discovery_model.pkl')
+
+# Analyze new wafer
+result = model.predict_pattern(new_wafer_map)
+
+if result['is_novel_pattern']:
+    # Unknown defect - flag for engineer review
+    print(f"ALERT: Novel pattern detected!")
+    print(f"Similar to wafers: {result['similar_wafers']}")
+else:
+    # Known pattern
+    print(f"Pattern Group: {result['cluster_id']}")
+    print(f"Confidence: {result['confidence']:.2%}")
+```
+
+### Preprocess Data
 
 ```bash
-./shodhak classify
+# Full dataset
+uv run shodhak.py preprocess
+
+# Quick test (10K samples)
+uv run shodhak.py preprocess --max-samples 10000
 ```
 
-**What it does:**
-- Trains interpretable models (Random Forest, Gradient Boosting, SVM, Decision Tree)
-- Provides feature importance (what matters)
-- Fast inference (< 1ms)
-- Explainable predictions
+## How It Works
 
-**Results:**
-- Best model: GradientBoosting
-- F1 Score: 97.1%
-- Accuracy: 97.4%
+1. **Extract Features** - 20 spatial features from each wafer map
+   - Defect density, center of mass, symmetry
+   - Zone-based counts, cluster analysis
+   - No manual feature engineering
 
-**Use when:** Patterns are stable, need exact labels, require explanations
+2. **OPTICS Clustering** - Discover natural groupings
+   - Automatically finds N pattern clusters
+   - Identifies noise points (novel patterns)
+   - No need to specify cluster count
 
-### 3. Deep Learning (CNN) - For Maximum Accuracy
+3. **Pattern Analysis** - For each new wafer
+   - Match to known pattern OR flag as novel
+   - Find similar historical wafers
+   - Confidence scoring
+
+## Results
+
+**Pattern Discovery:**
+- 8 distinct pattern groups discovered
+- 81.8% noise (mostly good wafers + rare defects)
+- Silhouette score: 0.76 (excellent separation)
+- No manual labeling required
+
+**Novel Detection:**
+- Automatically flags unknown patterns
+- Provides similar wafer examples for review
+- Confidence-based thresholds
+
+## Commands
 
 ```bash
-./shodhak deep
+# Preprocess dataset
+uv run shodhak.py preprocess
+
+# Discover patterns (main feature)
+uv run shodhak.py discover
+
+# View help
+uv run shodhak.py --help
 ```
-
-**What it does:**
-- CNN with 5M parameters
-- End-to-end learning from raw images
-- Highest potential accuracy
-
-**Use when:** Accuracy critical, have GPU, don't need explanations
 
 ## Project Structure
 
 ```
 shodhak/
-├── README.md                     # This file
-├── shodhak.py                    # Main CLI interface
-├── config.yaml                   # Configuration
-├── requirements.txt              # Dependencies
-├── pyproject.toml                # Project metadata
+├── README.md
+├── shodhak.py                    # CLI (Click + UV script)
+├── config.yaml
+├── pyproject.toml
 │
-├── docs/                         # Documentation
-│   ├── quickstart.md            # Quick start guide
-│   ├── production_guide.md      # Production deployment
-│   ├── pattern_discovery.md     # Pattern discovery guide
-│   ├── engineer_guide.md        # For semiconductor engineers
-│   ├── architecture.md          # Architecture decisions
-│   └── testing.md               # Testing guide
+├── docs/
+│   ├── architecture.md           # Why OPTICS approach
+│   └── pattern_discovery.md      # Complete guide
 │
-├── scripts/                      # Executable scripts
-│   ├── download_dataset.sh      # Download WM-811K dataset
-│   ├── run_full_comparison.sh   # Compare all models
-│   └── quick_test.py            # Quick functionality test
+├── scripts/
+│   └── download_dataset.sh       # Download dataset
 │
-├── src/                          # Source code
-│   ├── data_loader.py           # Data loading utilities
-│   ├── preprocess.py            # Data preprocessing
-│   │
-│   ├── pattern_discovery.py    # OPTICS pattern discovery
-│   ├── classical_models.py     # Classical ML models
-│   ├── models.py                # Deep learning models
-│   │
-│   ├── train_classical.py      # Train classical ML
-│   ├── train.py                 # Train deep learning
-│   ├── comprehensive_evaluation.py  # Full evaluation
-│   │
-│   ├── predict.py               # Production inference
-│   ├── model_comparison.py      # Model comparison
-│   ├── evaluate.py              # Evaluation utilities
-│   └── visualize.py             # Visualization tools
+├── src/
+│   ├── data_loader.py            # Data utilities
+│   ├── preprocess.py             # Preprocessing
+│   ├── pattern_discovery.py      # OPTICS implementation (MAIN)
+│   └── visualize.py              # Visualization
 │
-├── notebooks/                    # Jupyter notebooks
-│   └── eda.ipynb                # Exploratory analysis
+├── notebooks/
+│   └── eda.ipynb                 # Exploratory analysis
 │
-├── data/                         # Data (gitignored)
-│   ├── raw/                     # LSWMD.pkl
-│   ├── processed/               # Preprocessed data
-│   └── models/                  # Trained models
-│
-└── hooks/                        # Git hooks
-    ├── pre-commit               # Enforce code standards
-    └── install.sh               # Install hooks
-```
-
-## Main Commands (UV Scripts)
-
-```bash
-# Data preparation
-uv run preprocess                    # Full dataset
-uv run preprocess-quick              # Quick test (10K samples)
-
-# Pattern discovery (unsupervised)
-uv run discover                      # Find patterns automatically
-
-# Classical ML (supervised, interpretable)
-uv run classify                      # Train RF, GB, SVM, DT
-
-# Deep learning (supervised, high accuracy)
-uv run deep                          # Train CNN
-
-# Evaluation
-uv run evaluate                      # Comprehensive evaluation
-
-# Production inference
-uv run predict                       # Classify new wafers
-
-# Quick test (all-in-one)
-uv run test-quick                    # Preprocess + classify (2-3 min)
-
-# Dataset download
-uv run download                      # Download WM-811K from Kaggle
-```
-
-## Performance
-
-| Approach | F1 Score | Accuracy | Speed | Interpretable | Handles Novel Patterns |
-|----------|----------|----------|-------|---------------|------------------------|
-| **OPTICS Discovery** | N/A | N/A | <1ms | YES | **YES** |
-| GradientBoosting | 97.1% | 97.4% | <1ms | YES | NO |
-| RandomForest | 96.6% | 97.0% | <1ms | YES | NO |
-| DecisionTree | 94.4% | 94.1% | <1ms | YES | NO |
-| SVM | 92.5% | 91.5% | 2ms | YES | NO |
-| CNN | ~95% | ~96% | 10ms | NO | NO |
-
-## Production Usage
-
-### Pattern Discovery (Recommended for Production)
-
-```python
-from src.pattern_discovery import WaferPatternDiscovery
-
-# Load model
-model = WaferPatternDiscovery.load('data/models/pattern_discovery_model.pkl')
-
-# Analyze wafer
-result = model.predict_pattern(wafer_map)
-
-if result['is_novel_pattern']:
-    # FLAG: Unknown pattern detected
-    alert_engineers(wafer_id, result['similar_wafers'])
-else:
-    # Known pattern
-    process_as_pattern(result['cluster_id'], confidence=result['confidence'])
-```
-
-### Classification (For Labeled, Stable Patterns)
-
-```python
-from src.predict import WaferMapClassifier
-
-classifier = WaferMapClassifier()  # Uses best model
-result = classifier.predict(wafer_map)
-
-print(f"Class: {result['predicted_class']}")
-print(f"Confidence: {result['confidence']:.2%}")
+└── data/ (gitignored)
+    ├── raw/LSWMD.pkl
+    ├── processed/
+    └── models/pattern_discovery/
+        └── pattern_discovery_model.pkl  # The model
 ```
 
 ## Dataset
 
-**WM-811K:** 811,457 wafer maps from real semiconductor manufacturing
+**WM-811K**: 811,457 wafer maps from real semiconductor manufacturing
 
 Source: [Kaggle WM-811K](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map)
 
-Traditional labels: Center, Donut, Edge-Loc, Edge-Ring, Loc, Random, Near-full, Scratch, None
-
-**Note:** These labels are reference only. Pattern discovery doesn't require them.
-
-## Documentation
-
-Complete guides in `docs/`:
-
-- **quickstart.md** - Get started in 5 minutes
-- **pattern_discovery.md** - How to discover and track patterns
-- **production_guide.md** - Deploy to production
-- **engineer_guide.md** - For semiconductor engineers
-- **architecture.md** - Why this approach
-- **testing.md** - Testing procedures
-
 ## Key Features
 
-- **Automatic pattern discovery** - No manual labeling
-- **Novel pattern detection** - Flags unknown defects
-- **Pattern evolution tracking** - Adapts to changes
-- **Multiple approaches** - Discovery, classical ML, deep learning
-- **Production ready** - Complete inference API
-- **Well documented** - Comprehensive guides
-- **Clean code** - Pre-commit hooks enforce standards
+- **Unsupervised** - No labels required
+- **Automatic** - Discovers patterns without human input
+- **Novel Detection** - Flags unknown defects
+- **Adaptable** - Re-cluster to track pattern evolution
+- **Fast** - Pattern discovery in minutes
+- **Explainable** - Shows similar historical examples
 
-## Requirements
-
-- Python 3.8+
-- Core: PyTorch, Scikit-learn, NumPy, Pandas
-- Visualization: Matplotlib, Seaborn
-- Clustering: OPTICS (built into sklearn)
-
-Install: `uv sync`
-
-## Development
-
-```bash
-# Install git hooks (enforces no emoji/symbols)
-./hooks/install.sh
-
-# Run tests
-python shodhak.py preprocess --max-samples 10000
-python shodhak.py classify
-
-# Full evaluation
-python shodhak.py evaluate
-```
-
-## Architecture Decision
-
-**Why OPTICS over traditional classification?**
+## Why OPTICS?
 
 See `docs/architecture.md` for detailed reasoning.
 
-**Summary:** Manufacturing patterns evolve. OPTICS discovers patterns automatically and detects novel defects, while traditional classification assumes patterns are fixed forever.
+**Summary:** Manufacturing patterns aren't fixed. OPTICS discovers patterns as they exist today and detects when something new appears. Traditional classification fails when patterns evolve.
 
-**Best practice:** Use BOTH
-- OPTICS for novelty detection and evolution tracking
-- Classical ML for stable, well-understood patterns
+## Requirements
+
+- Python 3.9+
+- Scikit-learn (includes OPTICS)
+- NumPy, Pandas, Matplotlib
+- UV package manager
+
+Install: `uv sync`
+
+## Documentation
+
+- `docs/architecture.md` - Architecture decisions
+- `docs/pattern_discovery.md` - Complete pattern discovery guide
 
 ## License
 
-MIT License - Open source
+MIT License
 
 ## Repository
 
@@ -293,4 +210,4 @@ https://github.com/reshdesu/shodhak
 
 ---
 
-**Built for real-world semiconductor manufacturing where patterns evolve**
+**Focus:** Pattern discovery for evolving semiconductor defect signatures
