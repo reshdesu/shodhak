@@ -329,6 +329,17 @@ if "View Patterns" in tab_pages:
             
             if known_patterns:
                 st.markdown("### Known Patterns (Matched with Labeled Data)")
+                
+                # Load data for showing samples
+                full_data = pickle.load(open(DATA_PATH, 'rb'))
+                X_train = full_data.get('X_train')
+                
+                # Get cluster assignments from model
+                if hasattr(model, 'cluster_labels') and model.cluster_labels is not None:
+                    cluster_labels = model.cluster_labels
+                else:
+                    cluster_labels = None
+                
                 for cluster_id, info in sorted(known_patterns.items()):
                     profile = model.cluster_profiles[cluster_id]
                     with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers", expanded=True):
@@ -343,9 +354,41 @@ if "View Patterns" in tab_pages:
                             st.metric("Dataset %", f"{profile['percentage']:.1f}%")
                         
                         st.caption(f"Matched {info['matched_wafers']}/{info['total_wafers']} wafers to label '{info['name']}'")
+                        
+                        # Show 5 sample wafers
+                        if cluster_labels is not None and X_train is not None:
+                            cluster_indices = np.where(cluster_labels == cluster_id)[0]
+                            if len(cluster_indices) >= 5:
+                                sample_idx = np.random.choice(cluster_indices, 5, replace=False)
+                                
+                                import base64
+                                from io import BytesIO
+                                from PIL import Image
+                                
+                                html_imgs = []
+                                for idx in sample_idx:
+                                    rgb = wafer_to_rgb(X_train[idx])
+                                    pil = Image.fromarray(rgb)
+                                    buf = BytesIO()
+                                    pil.save(buf, format="PNG")
+                                    img_b64 = base64.b64encode(buf.getvalue()).decode()
+                                    html_imgs.append(f'<img src="data:image/png;base64,{img_b64}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
+                                
+                                grid = f'<div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:0px;line-height:0;margin:8px 0;padding:0;width:100%;max-width:400px;">{"".join(html_imgs)}</div>'
+                                st.markdown(grid, unsafe_allow_html=True)
             
             if unknown_patterns:
                 st.markdown("### Unknown/Noise Patterns (Need Classification)")
+                
+                # Load data if not already loaded
+                if 'X_train' not in locals():
+                    full_data = pickle.load(open(DATA_PATH, 'rb'))
+                    X_train = full_data.get('X_train')
+                    if hasattr(model, 'cluster_labels') and model.cluster_labels is not None:
+                        cluster_labels = model.cluster_labels
+                    else:
+                        cluster_labels = None
+                
                 for cluster_id, info in sorted(unknown_patterns.items()):
                     profile = model.cluster_profiles[cluster_id]
                     with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers"):
@@ -363,6 +406,28 @@ if "View Patterns" in tab_pages:
                             st.info("This cluster mostly contains 'none' (good wafers) - likely noise or edge cases")
                         else:
                             st.warning("Low confidence match - engineers should review and classify")
+                        
+                        # Show 5 sample wafers
+                        if cluster_labels is not None and X_train is not None:
+                            cluster_indices = np.where(cluster_labels == cluster_id)[0]
+                            if len(cluster_indices) >= 5:
+                                sample_idx = np.random.choice(cluster_indices, 5, replace=False)
+                                
+                                import base64
+                                from io import BytesIO
+                                from PIL import Image
+                                
+                                html_imgs = []
+                                for idx in sample_idx:
+                                    rgb = wafer_to_rgb(X_train[idx])
+                                    pil = Image.fromarray(rgb)
+                                    buf = BytesIO()
+                                    pil.save(buf, format="PNG")
+                                    img_b64 = base64.b64encode(buf.getvalue()).decode()
+                                    html_imgs.append(f'<img src="data:image/png;base64,{img_b64}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
+                                
+                                grid = f'<div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:0px;line-height:0;margin:8px 0;padding:0;width:100%;max-width:400px;">{"".join(html_imgs)}</div>'
+                                st.markdown(grid, unsafe_allow_html=True)
             
             st.markdown("---")
             
