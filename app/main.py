@@ -165,11 +165,19 @@ if perm_manager.can_view_audit(username):
 if perm_manager.can_train_model(username):
     available_pages.append("User Management")
 
-# Check for forced page navigation
+# Smart default page selection
 if 'force_page' in st.session_state and st.session_state.force_page in available_pages:
+    # User clicked a button to navigate
     default_index = available_pages.index(st.session_state.force_page)
     st.session_state.force_page = None
+elif not model_exists and perm_manager.can_train_model(username) and "Train Model" in available_pages:
+    # No model exists and user can train - default to Train Model
+    default_index = available_pages.index("Train Model")
+elif model_exists and "View Patterns" in available_pages:
+    # Model exists - default to View Patterns
+    default_index = available_pages.index("View Patterns")
 else:
+    # Fallback to first page
     default_index = 0
 
 page = st.sidebar.selectbox("Navigation", available_pages, index=default_index)
