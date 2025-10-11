@@ -425,7 +425,7 @@ if "Edit Knowledge Base" in tab_pages:
             st.subheader(f"Pattern Samples: {selected_pattern}")
             
             # Controls for sample display
-            col_a, col_b, col_c = st.columns([0.5, 0.5, 4])
+            col_a, col_b, col_c, col_d = st.columns([0.5, 0.5, 0.8, 3.2])
             with col_a:
                 num_samples = st.number_input(
                     "Samples", 
@@ -442,19 +442,17 @@ if "Edit Knowledge Base" in tab_pages:
                     # Force new random selection
                     st.session_state[f"sample_seed_{selected_pattern}"] = np.random.randint(0, 10000)
             with col_c:
+                cols_per_row = st.slider(
+                    "Size",
+                    min_value=4,
+                    max_value=32,
+                    value=16,
+                    step=2,
+                    key=f"cols_{selected_pattern}",
+                    help="Fewer = larger images, More = smaller images"
+                )
+            with col_d:
                 pass  # Empty column for spacing
-            
-            # Auto-calculate optimal columns based on sample count (more columns for very compact display)
-            if num_samples <= 10:
-                cols_per_row = 12
-            elif num_samples <= 20:
-                cols_per_row = 16
-            elif num_samples <= 40:
-                cols_per_row = 20
-            elif num_samples <= 60:
-                cols_per_row = 24
-            else:
-                cols_per_row = 24
             
             # Try to load samples from labeled data first
             if DATA_PATH.exists():
