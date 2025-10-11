@@ -423,18 +423,18 @@ if "Edit Knowledge Base" in tab_pages:
                 if isinstance(current_impact, str):
                     # Extract first number from string like "15-30%" or "15%"
                     import re
-                    numbers = re.findall(r'\d+\.?\d*', current_impact)
-                    current_impact = float(numbers[0]) if numbers else 0.0
+                    numbers = re.findall(r'\d+', current_impact)
+                    current_impact = int(numbers[0]) if numbers else 0
                 else:
-                    current_impact = float(current_impact)
+                    current_impact = int(current_impact)
                 
                 yield_impact = st.number_input(
                     "Average Yield Impact (%)", 
-                    min_value=0.0,
-                    max_value=100.0,
+                    min_value=0,
+                    max_value=100,
                     value=current_impact,
-                    step=0.1,
-                    help="Expected percentage of wafers affected by this defect"
+                    step=1,
+                    help="Expected percentage of wafers affected by this defect (integer)"
                 )
         
         # Causes
@@ -555,11 +555,11 @@ if "Add New Pattern" in tab_pages:
             severity = st.selectbox("Severity", ["Critical", "High", "Medium", "Low", "None"])
             yield_impact = st.number_input(
                 "Average Yield Impact (%)", 
-                min_value=0.0,
-                max_value=100.0,
-                value=5.0,
-                step=0.1,
-                help="Expected percentage of wafers affected by this defect"
+                min_value=0,
+                max_value=100,
+                value=5,
+                step=1,
+                help="Expected percentage of wafers affected by this defect (integer)"
             )
             
             st.subheader("First Root Cause")
