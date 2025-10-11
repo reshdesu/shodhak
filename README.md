@@ -43,8 +43,14 @@ uv run shodhak.py discover
 ### Discover Patterns
 
 ```bash
-# Run pattern discovery on the dataset
-uv run shodhak.py discover
+# Unsupervised: Pure data-driven discovery
+uv run shodhak.py discover --auto-tune
+
+# Semi-supervised: Use existing labels to guide optimization
+uv run shodhak.py discover --auto-tune --use-labels
+
+# Manual parameters (skip auto-tuning)
+uv run shodhak.py discover --no-auto-tune --min-samples 50 --xi 0.05
 ```
 
 **Output:**
