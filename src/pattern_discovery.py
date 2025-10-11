@@ -23,8 +23,9 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import silhouette_score, davies_bouldin_score, adjusted_rand_score, normalized_mutual_info_score
 import pickle
+import yaml
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 import matplotlib.pyplot as plt
 import seaborn as sns
 
@@ -48,12 +49,13 @@ class WaferPatternDiscovery:
     4. Adapt as new patterns emerge
     """
     
-    def __init__(self, min_samples=30, xi=0.05):
+    def __init__(self, min_samples=30, xi=0.05, knowledge_base_path=None):
         """
         Args:
             min_samples: Minimum samples to form a pattern cluster
             xi: Determines cluster extraction sensitivity (0.01-0.1)
                 Lower = more clusters, Higher = fewer clusters
+            knowledge_base_path: Path to pattern causes YAML file
         """
         self.min_samples = min_samples
         self.xi = xi
@@ -63,6 +65,16 @@ class WaferPatternDiscovery:
         self.features_fitted = False
         self.cluster_profiles = {}
         self.n_clusters = None
+        self.pattern_knowledge = None
+        
+        # Load pattern knowledge base if provided
+        if knowledge_base_path:
+            self.load_pattern_knowledge(knowledge_base_path)
+        else:
+            # Try default location
+            default_path = Path(__file__).parent.parent / 'data/knowledge/pattern_causes.yaml'
+            if default_path.exists():
+                self.load_pattern_knowledge(default_path)
         
     def fit(self, wafer_maps: np.ndarray):
         """
@@ -217,6 +229,15 @@ class WaferPatternDiscovery:
         else:
             confidence = 0.0  # Novel pattern, no confidence
         
+        # Get cause information if available
+        cause_info = None
+        if is_anomaly and self.pattern_knowledge:
+            # Novel pattern - get default response
+            cause_info = self.pattern_knowledge.get('novel_pattern', {}).get('default_response', {})
+        elif not is_anomaly:
+            # Known pattern - get specific causes
+            cause_info = self._get_pattern_causes(cluster_id, confidence)
+        
         result = {
             'cluster_id': int(cluster_id),
             'cluster_name': f"Pattern_{cluster_id}",
@@ -227,7 +248,8 @@ class WaferPatternDiscovery:
             'similar_wafers': similar_wafers,
             'similarity_scores': similarity_scores.tolist(),
             'pattern_description': self._describe_pattern(cluster_id, is_anomaly),
-            'cluster_characteristics': self.cluster_profiles.get(cluster_id, {})
+            'cluster_characteristics': self.cluster_profiles.get(cluster_id, {}),
+            'root_causes': cause_info  # New: cause information
         }
         
         return result
@@ -273,6 +295,46 @@ class WaferPatternDiscovery:
         centroid = cluster_features.mean(axis=0)
         distances = np.linalg.norm(all_features - centroid, axis=1)
         return int(np.argmin(distances))
+    
+    def load_pattern_knowledge(self, path: str):
+        """Load pattern-cause knowledge base from YAML file"""
+        try:
+            with open(path, 'r') as f:
+                self.pattern_knowledge = yaml.safe_load(f)
+            print(f"Loaded pattern knowledge base from {path}")
+        except Exception as e:
+            print(f"Warning: Could not load pattern knowledge: {e}")
+            self.pattern_knowledge = None
+    
+    def _get_pattern_causes(self, cluster_id: int, confidence: float) -> Optional[Dict]:
+        """Get cause information for a pattern cluster"""
+        if self.pattern_knowledge is None:
+            return None
+        
+        # For now, map cluster IDs to pattern names
+        # In production, this would use characteristic matching
+        pattern_names = ["Center", "Donut", "Edge-Ring", "Local", "Near-Full"]
+        
+        if 0 <= cluster_id < len(pattern_names):
+            pattern_name = pattern_names[cluster_id]
+            
+            # Find matching pattern in knowledge base
+            for pattern in self.pattern_knowledge.get('patterns', []):
+                if (pattern['pattern_name'] == pattern_name or 
+                    pattern_name.lower() in [a.lower() for a in pattern.get('aliases', [])]):
+                    
+                    # Adjust cause probabilities based on confidence
+                    cause_info = pattern.copy()
+                    if confidence < 0.4:
+                        cause_info['confidence_note'] = "Low confidence - consider multiple causes"
+                    elif confidence < 0.7:
+                        cause_info['confidence_note'] = "Medium confidence - partial match"
+                    else:
+                        cause_info['confidence_note'] = "High confidence - clear pattern match"
+                    
+                    return cause_info
+        
+        return None
     
     def _describe_pattern(self, cluster_id: int, is_anomaly: bool) -> str:
         """Generate human-readable pattern description"""
@@ -352,7 +414,8 @@ class WaferPatternDiscovery:
         'features_pca': self.features_pca,
         'min_samples': self.min_samples,
         'xi': self.xi,
-        'stored_features': self.stored_features
+        'stored_features': self.stored_features,
+        'pattern_knowledge': self.pattern_knowledge
         }
         
         with open(path, 'wb') as f:
@@ -378,6 +441,7 @@ class WaferPatternDiscovery:
         instance.cluster_profiles = model_data['cluster_profiles']
         instance.features_pca = model_data['features_pca']
         instance.stored_features = model_data.get('stored_features')
+        instance.pattern_knowledge = model_data.get('pattern_knowledge')
         instance.features_fitted = True
         
         return instance
