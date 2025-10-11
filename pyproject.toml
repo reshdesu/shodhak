@@ -1,12 +1,12 @@
 [project]
 name = "shodhak"
 version = "0.1.0"
-description = "WM-811K Wafer Map Defect Classification"
+description = "WM-811K Wafer Map Defect Pattern Discovery and Classification"
 authors = [
-    {name = "Shodhak Team"}
+    {name = "Claude"}
 ]
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 dependencies = [
     "torch>=2.0.0",
     "torchvision>=0.15.0",
@@ -27,6 +27,9 @@ dependencies = [
     "opencv-python>=4.8.0",
 ]
 
+[project.scripts]
+shodhak = "cli.main:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=7.4.0",
@@ -46,5 +49,11 @@ target-version = ["py38", "py39", "py310", "py311"]
 [tool.isort]
 profile = "black"
 line_length = 100
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=7.4.0",
+    "black>=23.7.0",
+]
 
 

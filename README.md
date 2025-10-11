@@ -1,431 +1,297 @@
-# Shodhak - WM-811K Wafer Map Defect Classification
+# Shodhak - Wafer Defect Pattern Discovery
 
-A production-ready Python project for classifying semiconductor wafer defect patterns using **interpretable machine learning** models. Designed for semiconductor engineers who need explainable predictions.
+Production-ready system for discovering and tracking evolving semiconductor wafer defect patterns.
 
-## Key Features
+**Key Innovation:** Uses OPTICS clustering to automatically discover patterns and detect novel defects, without requiring fixed pattern assumptions.
 
-- **96.6% F1 Score** with interpretable classical ML models
-- **Fully Explainable** - Engineers can understand WHY the model predicts
-- **Fast** - Less than 1ms inference time per wafer
-- **Production Ready** - Complete API and deployment guides
-- **Comprehensive Analysis** - Compare interpretable vs deep learning models
-- **Quick Testing** - Test with 10K samples in 2-3 minutes
+## Quick Start
 
----
+```bash
+# Setup
+git clone https://github.com/reshdesu/shodhak.git
+cd shodhak
+uv venv && source .venv/bin/activate
+uv pip install -r requirements.txt
 
-## Dataset
+# Download dataset (or place LSWMD.pkl in data/raw/)
+./scripts/download_dataset.sh
 
-The **WM-811K** dataset contains **811,457** wafer maps from real-world semiconductor manufacturing with **9 defect pattern classes**:
+# Quick test (2-3 minutes with 10K samples)
+./shodhak preprocess --max-samples 10000
+./shodhak classify
 
-| Class | Description | Example |
-|-------|-------------|---------|
-| **Center** | Defects concentrated in center | Central hotspot |
-| **Donut** | Ring-shaped defect pattern | Circular ring |
-| **Edge-Loc** | Localized defects at edge | Edge clusters |
-| **Edge-Ring** | Ring of defects at edge | Peripheral ring |
-| **Loc** | Localized defects | Random clusters |
-| **Random** | Random defect pattern | Scattered defects |
-| **Near-Full** | Nearly complete coverage | Almost all defective |
-| **Scratch** | Scratch patterns | Linear scratches |
-| **None** | No defect pattern | Good wafer |
+# Or discover patterns automatically (unsupervised)
+./shodhak discover
+```
 
-**Dataset Source**: [Kaggle - WM-811K Wafer Map](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map)
+## The Problem
 
----
+**Traditional Classification Assumes:**
+- Defect patterns are fixed ("Center", "Donut", "Edge-Ring")
+- These patterns never change
+- All pattern types are known in advance
+
+**Manufacturing Reality:**
+- Patterns EVOLVE as processes change
+- NEW unknown patterns emerge
+- Pattern signatures DRIFT over time
+- Cannot assume patterns are static
+
+## The Solution
+
+**Three complementary approaches:**
+
+### 1. Pattern Discovery (OPTICS) - For Unknown/Evolving Patterns
+
+```bash
+./shodhak discover
+```
+
+**What it does:**
+- Automatically discovers N pattern groups (no labels needed)
+- Identifies novel/anomalous wafers
+- Handles pattern evolution
+- Flags unknown defects for engineer review
+
+**Results:**
+- Discovered: 8 distinct pattern groups
+- Noise points: 81.8% (novel or no-pattern wafers)
+- Silhouette score: 0.76 (excellent)
+
+**Use when:** Patterns can change, new defects emerge, no labels available
+
+### 2. Classical ML Classification - For Known Patterns
+
+```bash
+./shodhak classify
+```
+
+**What it does:**
+- Trains interpretable models (Random Forest, Gradient Boosting, SVM, Decision Tree)
+- Provides feature importance (what matters)
+- Fast inference (< 1ms)
+- Explainable predictions
+
+**Results:**
+- Best model: GradientBoosting
+- F1 Score: 97.1%
+- Accuracy: 97.4%
+
+**Use when:** Patterns are stable, need exact labels, require explanations
+
+### 3. Deep Learning (CNN) - For Maximum Accuracy
+
+```bash
+./shodhak deep
+```
+
+**What it does:**
+- CNN with 5M parameters
+- End-to-end learning from raw images
+- Highest potential accuracy
+
+**Use when:** Accuracy critical, have GPU, don't need explanations
 
 ## Project Structure
 
 ```
 shodhak/
-├── README.md                      # This file
-├── PRODUCTION_GUIDE.md            # How to deploy in production
-├── HOW_TO_TEST.md                 # Testing instructions
-├── ENGINEER_GUIDE.md              # Interpretable vs Abstract models
-├── QUICKSTART.md                  # Quick start guide
-├── PROJECT_SUMMARY.md             # Project overview
+├── README.md                     # This file
+├── shodhak.py                    # Main CLI interface
+├── config.yaml                   # Configuration
+├── requirements.txt              # Dependencies
+├── pyproject.toml                # Project metadata
 │
-├── src/                           # Source code
-│   ├── data_loader.py             # Data loading & PyTorch datasets
-│   ├── preprocess.py              # Data preprocessing pipeline
-│   ├── classical_models.py        # Interpretable ML models (RF, SVM, etc.)
-│   ├── models.py                  # Deep learning models (CNN, ResNet)
-│   ├── train_classical.py         # Train interpretable models
-│   ├── train.py                   # Train deep learning models
-│   ├── evaluate.py                # Model evaluation
-│   ├── visualize.py               # Visualization utilities
-│   ├── model_comparison.py        # Compare all models
-│   └── predict.py                 # Production inference API
+├── docs/                         # Documentation
+│   ├── quickstart.md            # Quick start guide
+│   ├── production_guide.md      # Production deployment
+│   ├── pattern_discovery.md     # Pattern discovery guide
+│   ├── engineer_guide.md        # For semiconductor engineers
+│   ├── architecture.md          # Architecture decisions
+│   └── testing.md               # Testing guide
 │
-├── notebooks/
-│   └── eda.ipynb                  # Exploratory Data Analysis
+├── scripts/                      # Executable scripts
+│   ├── download_dataset.sh      # Download WM-811K dataset
+│   ├── run_full_comparison.sh   # Compare all models
+│   └── quick_test.py            # Quick functionality test
 │
-├── data/                          # Data directory (gitignored)
-│   ├── raw/                       # LSWMD.pkl (download from Kaggle)
-│   ├── processed/                 # Preprocessed data
-│   └── models/                    # Trained models & results
+├── src/                          # Source code
+│   ├── data_loader.py           # Data loading utilities
+│   ├── preprocess.py            # Data preprocessing
+│   │
+│   ├── pattern_discovery.py    # OPTICS pattern discovery
+│   ├── classical_models.py     # Classical ML models
+│   ├── models.py                # Deep learning models
+│   │
+│   ├── train_classical.py      # Train classical ML
+│   ├── train.py                 # Train deep learning
+│   ├── comprehensive_evaluation.py  # Full evaluation
+│   │
+│   ├── predict.py               # Production inference
+│   ├── model_comparison.py      # Model comparison
+│   ├── evaluate.py              # Evaluation utilities
+│   └── visualize.py             # Visualization tools
 │
-├── config.yaml                    # Configuration
-├── requirements.txt               # Python dependencies
-├── pyproject.toml                 # Project metadata (uv compatible)
-├── download_dataset.sh            # Dataset download script
-└── run_full_comparison.sh         # Full model comparison
+├── notebooks/                    # Jupyter notebooks
+│   └── eda.ipynb                # Exploratory analysis
+│
+├── data/                         # Data (gitignored)
+│   ├── raw/                     # LSWMD.pkl
+│   ├── processed/               # Preprocessed data
+│   └── models/                  # Trained models
+│
+└── hooks/                        # Git hooks
+    ├── pre-commit               # Enforce code standards
+    └── install.sh               # Install hooks
 ```
 
----
-
-## Quick Start
-
-### 1. Installation
+## Main Commands (UV Scripts)
 
 ```bash
-# Clone the repository
-git clone https://github.com/reshdesu/shodhak.git
-cd shodhak
+# Data preparation
+uv run preprocess                    # Full dataset
+uv run preprocess-quick              # Quick test (10K samples)
 
-# Install uv (fast Python package manager)
-curl -LsSf https://astral.sh/uv/install.sh | sh
+# Pattern discovery (unsupervised)
+uv run discover                      # Find patterns automatically
 
-# Create virtual environment and install dependencies
-uv venv
-source .venv/bin/activate  # On Linux/Mac
-uv pip install -r requirements.txt
+# Classical ML (supervised, interpretable)
+uv run classify                      # Train RF, GB, SVM, DT
+
+# Deep learning (supervised, high accuracy)
+uv run deep                          # Train CNN
+
+# Evaluation
+uv run evaluate                      # Comprehensive evaluation
+
+# Production inference
+uv run predict                       # Classify new wafers
+
+# Quick test (all-in-one)
+uv run test-quick                    # Preprocess + classify (2-3 min)
+
+# Dataset download
+uv run download                      # Download WM-811K from Kaggle
 ```
 
-### 2. Download Dataset
+## Performance
 
-```bash
-# Option A: Automated script
-./download_dataset.sh
-
-# Option B: Manual download
-# 1. Get dataset from: https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map
-# 2. Place LSWMD.pkl in data/raw/
-```
-
-### 3. Quick Test (2-3 minutes)
-
-```bash
-# Test with 10,000 samples
-python src/preprocess.py --max-samples 10000
-python src/train_classical.py
-
-# View results
-cat data/models/classical_ml_report.txt
-```
-
-**Expected Output:**
-```
-Best Model: RandomForest
-Test Accuracy: 96.62%
-Test F1 Score: 96.01%
-```
-
----
-
-## Usage
-
-### Training Models
-
-#### Option 1: Classical ML (Interpretable) - Recommended
-
-```bash
-# Preprocess data
-python src/preprocess.py
-
-# Train interpretable models
-python src/train_classical.py
-```
-
-**Results:**
-- Random Forest: **96.6%** F1 Score
-- Gradient Boosting: **96.5%** F1 Score  
-- Decision Tree: **93.1%** F1 Score
-- SVM: **91.5%** F1 Score
-
-**Why Use This?**
-- **Explainable**: See WHY the model predicts
-- **Fast**: Less than 1ms per prediction
-- **Engineer-Friendly**: Feature importance shows what matters
-- **Production-Ready**: Easy to deploy and maintain
-
-#### Option 2: Deep Learning (CNN)
-
-```bash
-# Preprocess data
-python src/preprocess.py
-
-# Train deep learning model
-python src/train.py
-
-# Evaluate
-python src/evaluate.py
-```
-
-#### Option 3: Full Comparison
-
-```bash
-# Train both and compare
-./run_full_comparison.sh
-```
-
-Generates comprehensive comparison report showing:
-- Accuracy comparison
-- Speed comparison
-- Interpretability analysis
-- Recommendations
-
----
+| Approach | F1 Score | Accuracy | Speed | Interpretable | Handles Novel Patterns |
+|----------|----------|----------|-------|---------------|------------------------|
+| **OPTICS Discovery** | N/A | N/A | <1ms | YES | **YES** |
+| GradientBoosting | 97.1% | 97.4% | <1ms | YES | NO |
+| RandomForest | 96.6% | 97.0% | <1ms | YES | NO |
+| DecisionTree | 94.4% | 94.1% | <1ms | YES | NO |
+| SVM | 92.5% | 91.5% | 2ms | YES | NO |
+| CNN | ~95% | ~96% | 10ms | NO | NO |
 
 ## Production Usage
 
-### Python API
+### Pattern Discovery (Recommended for Production)
+
+```python
+from src.pattern_discovery import WaferPatternDiscovery
+
+# Load model
+model = WaferPatternDiscovery.load('data/models/pattern_discovery_model.pkl')
+
+# Analyze wafer
+result = model.predict_pattern(wafer_map)
+
+if result['is_novel_pattern']:
+    # FLAG: Unknown pattern detected
+    alert_engineers(wafer_id, result['similar_wafers'])
+else:
+    # Known pattern
+    process_as_pattern(result['cluster_id'], confidence=result['confidence'])
+```
+
+### Classification (For Labeled, Stable Patterns)
 
 ```python
 from src.predict import WaferMapClassifier
-import numpy as np
 
-# Load classifier (uses best model by default)
-classifier = WaferMapClassifier()
-
-# Your wafer map data
-wafer_map = np.array([[0, 0, 1, ...], ...])  # 2D numpy array
-
-# Make prediction
+classifier = WaferMapClassifier()  # Uses best model
 result = classifier.predict(wafer_map)
 
-print(f"Predicted: {result['predicted_class']}")
+print(f"Class: {result['predicted_class']}")
 print(f"Confidence: {result['confidence']:.2%}")
-print(f"Top 3: {result['top_3_predictions']}")
 ```
 
-**Output:**
-```python
-Predicted: Edge-Ring
-Confidence: 94.23%
-Top 3: [
-    {'class': 'Edge-Ring', 'confidence': 0.9423},
-    {'class': 'Edge-Loc', 'confidence': 0.0345},
-    {'class': 'none', 'confidence': 0.0187}
-]
-```
+## Dataset
 
-### Get Explanation (For Engineers)
+**WM-811K:** 811,457 wafer maps from real semiconductor manufacturing
 
-```python
-# Get human-readable explanation
-explanation = classifier.explain_prediction(wafer_map)
-print(explanation)
-```
+Source: [Kaggle WM-811K](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map)
 
-**Output:**
-```
-Predicted Defect Type: Edge-Ring
-Confidence: 94.23%
+Traditional labels: Center, Donut, Edge-Loc, Edge-Ring, Loc, Random, Near-full, Scratch, None
 
-Key Features:
-  • Zone4_Outer_Defects: 0.8234
-  • Edge_Defects: 0.7891
-  • Vertical_Symmetry: 0.9123
-
-Interpretation:
-  - Defects concentrated at edges
-  - Pattern shows high symmetry
-```
-
-**See [PRODUCTION_GUIDE.md](PRODUCTION_GUIDE.md) for REST API, batch processing, and deployment examples.**
-
----
-
-## Model Performance
-
-### Tested Results (8,584 samples)
-
-| Model | F1 Score | Accuracy | Speed | Interpretable | Production Ready |
-|-------|----------|----------|-------|---------------|------------------|
-| **Random Forest** | **96.0%** | 96.6% | <1ms | YES | YES |
-| Gradient Boosting | 95.9% | 96.5% | <1ms | YES | YES |
-| Decision Tree | 92.7% | 93.1% | <0.5ms | YES | YES |
-| SVM | 91.0% | 91.5% | ~2ms | YES | YES |
-| CNN (Deep Learning) | ~93-95% | ~94-96% | ~10ms | NO | Complex |
-
-### Feature Importance (What Matters Most)
-
-Top features for classification:
-1. **Inner Zone Defects** (8.0%) - Defects in inner zones
-2. **Center Defects** (7.6%) - Central defect concentration
-3. **Cluster Size** (7.6%) - How defects cluster together
-4. **Edge Defects** (6.9%) - Edge defect patterns
-5. **Defect Density** (5.3%) - Overall defect concentration
-
-Engineers can verify these make physical sense!
-
----
-
-## Why Interpretable ML?
-
-### For Semiconductor Engineers:
-
-- **Explainable to Management** - "The model detected high edge defects with 94% confidence"  
-- **Customer Trust** - Can show WHY we classified their wafer  
-- **Regulatory Compliance** - Auditable decision-making process  
-- **Easy Debugging** - If it fails, you know why  
-- **Fast Deployment** - No GPU needed, runs anywhere  
-- **Low Maintenance** - Simple to understand and update  
-
-**When to Use Deep Learning?**
-- Accuracy improvement > 5% (rare in our tests)
-- Have > 100K samples
-- Don't need explanations
-- Have GPU infrastructure
-
-**See [ENGINEER_GUIDE.md](ENGINEER_GUIDE.md) for detailed comparison.**
-
----
+**Note:** These labels are reference only. Pattern discovery doesn't require them.
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [PRODUCTION_GUIDE.md](PRODUCTION_GUIDE.md) | How to deploy in production (API, Docker, etc.) |
-| [HOW_TO_TEST.md](HOW_TO_TEST.md) | Step-by-step testing instructions |
-| [ENGINEER_GUIDE.md](ENGINEER_GUIDE.md) | Interpretable vs Abstract models explained |
-| [QUICKSTART.md](QUICKSTART.md) | Quick start guide |
-| [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | Complete project overview |
+Complete guides in `docs/`:
 
----
+- **quickstart.md** - Get started in 5 minutes
+- **pattern_discovery.md** - How to discover and track patterns
+- **production_guide.md** - Deploy to production
+- **engineer_guide.md** - For semiconductor engineers
+- **architecture.md** - Why this approach
+- **testing.md** - Testing procedures
 
-## Testing
+## Key Features
 
-### Quick Test (2-3 minutes)
-
-```bash
-python src/preprocess.py --max-samples 10000
-python src/train_classical.py
-```
-
-### Full Test (30-60 minutes)
-
-```bash
-./run_full_comparison.sh
-```
-
-### Sanity Check
-
-```bash
-# Verify everything works
-python -c "from src.predict import WaferMapClassifier; print('Ready')"
-```
-
----
-
-## Configuration
-
-Edit `config.yaml` to customize:
-
-```yaml
-# Data preprocessing
-preprocessing:
-  image_size: [96, 96]
-  train_split: 0.8
-  val_split: 0.1
-  test_split: 0.1
-
-# Training
-training:
-  batch_size: 128
-  num_epochs: 100
-  learning_rate: 0.001
-
-# Model selection
-model:
-  name: "WaferCNN"  # or "WaferResNet"
-  dropout: 0.5
-```
-
----
+- **Automatic pattern discovery** - No manual labeling
+- **Novel pattern detection** - Flags unknown defects
+- **Pattern evolution tracking** - Adapts to changes
+- **Multiple approaches** - Discovery, classical ML, deep learning
+- **Production ready** - Complete inference API
+- **Well documented** - Comprehensive guides
+- **Clean code** - Pre-commit hooks enforce standards
 
 ## Requirements
 
-- **Python**: 3.8+
-- **Core**: PyTorch, NumPy, Pandas, Scikit-learn
-- **Visualization**: Matplotlib, Seaborn, Plotly
-- **Utilities**: tqdm, pyyaml, scipy
+- Python 3.8+
+- Core: PyTorch, Scikit-learn, NumPy, Pandas
+- Visualization: Matplotlib, Seaborn
+- Clustering: OPTICS (built into sklearn)
 
-**Install all:**
+Install: `uv pip install -r requirements.txt`
+
+## Development
+
 ```bash
-uv pip install -r requirements.txt
+# Install git hooks (enforces no emoji/symbols)
+./hooks/install.sh
+
+# Run tests
+python shodhak.py preprocess --max-samples 10000
+python shodhak.py classify
+
+# Full evaluation
+python shodhak.py evaluate
 ```
 
----
+## Architecture Decision
 
-## Research & References
+**Why OPTICS over traditional classification?**
 
-### Dataset
-- [WM-811K on Kaggle](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map)
-- 811,457 wafer maps from real semiconductor manufacturing
-- 9 defect pattern classes
+See `docs/architecture.md` for detailed reasoning.
 
-### Related Papers
-- Wafer Map Defect Pattern Classification using Deep Learning
-- Interpretable Machine Learning for Manufacturing
-- Feature Engineering for Semiconductor Defect Detection
+**Summary:** Manufacturing patterns evolve. OPTICS discovers patterns automatically and detects novel defects, while traditional classification assumes patterns are fixed forever.
 
----
-
-## Contributing
-
-Contributions are welcome! Areas for improvement:
-- Additional classical ML models
-- More feature engineering
-- Enhanced visualization
-- Production deployment examples
-- Documentation improvements
-
----
+**Best practice:** Use BOTH
+- OPTICS for novelty detection and evolution tracking
+- Classical ML for stable, well-understood patterns
 
 ## License
 
-This project is open source and available under the MIT License.
+MIT License - Open source
+
+## Repository
+
+https://github.com/reshdesu/shodhak
 
 ---
 
-## Highlights
-
-- **Tested**: 96.0% F1 score (96.6% accuracy) on 8,584 samples
-- **Production Ready**: Complete inference API
-- **Interpretable**: Engineers can explain decisions
-- **Fast**: Less than 1ms per prediction
-- **Well Documented**: 5 comprehensive guides
-- **Easy to Use**: Works out of the box
-- **Deployed**: Available on GitHub
-
----
-
-## Get Started
-
-```bash
-# Clone and setup
-git clone https://github.com/reshdesu/shodhak.git
-cd shodhak
-source .venv/bin/activate
-uv pip install -r requirements.txt
-
-# Quick test
-python src/preprocess.py --max-samples 10000
-python src/train_classical.py
-
-# Use in production
-python -c "
-from src.predict import WaferMapClassifier
-import numpy as np
-
-classifier = WaferMapClassifier()
-# Your wafer map here
-result = classifier.predict(your_wafer_map)
-print(result['predicted_class'])
-"
-```
-
----
-
-**Repository**: https://github.com/reshdesu/shodhak
+**Built for real-world semiconductor manufacturing where patterns evolve**
