@@ -21,7 +21,7 @@ from sklearn.manifold import TSNE
 from sklearn.ensemble import IsolationForest
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import silhouette_score, davies_bouldin_score
+from sklearn.metrics import silhouette_score, davies_bouldin_score, adjusted_rand_score, normalized_mutual_info_score
 import pickle
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -458,18 +458,22 @@ class OnlinePatternLearner:
 def optimize_optics_parameters(wafer_maps: np.ndarray, 
                                min_clusters=2, 
                                max_clusters=5,
-                               sample_size=2000):
+                               sample_size=2000,
+                               true_labels=None,
+                               use_labels=False):
     """
     Optimize OPTICS parameters to discover 2-5 clusters
     
     Uses domain knowledge that wafer defects form 2-5 distinct patterns.
-    Searches parameter space to find best configuration.
+    Optionally uses existing labels for semi-supervised optimization.
     
     Args:
         wafer_maps: Array of wafer maps
         min_clusters: Minimum expected clusters (default 2)
         max_clusters: Maximum expected clusters (default 5)
         sample_size: Sample size for faster tuning (use subset)
+        true_labels: Ground truth labels (optional, for semi-supervised)
+        use_labels: If True, optimize for label agreement (ARI, NMI)
         
     Returns:
         Best (min_samples, xi) parameters
@@ -480,9 +484,11 @@ def optimize_optics_parameters(wafer_maps: np.ndarray,
     if len(wafer_maps) > sample_size:
         indices = np.random.choice(len(wafer_maps), sample_size, replace=False)
         sample_maps = wafer_maps[indices]
+        sample_labels = true_labels[indices] if true_labels is not None else None
         print(f"Using {sample_size} samples for parameter tuning")
     else:
         sample_maps = wafer_maps
+        sample_labels = true_labels
     
     # Parameter grid
     min_samples_values = [20, 30, 50, 70]
@@ -516,18 +522,31 @@ def optimize_optics_parameters(wafer_maps: np.ndarray,
                             cluster_labels[non_noise]
                         )
                         
-                        # Bonus for being in the middle of the range
-                        target_clusters = (min_clusters + max_clusters) / 2
-                        cluster_penalty = abs(n_clusters - target_clusters) / max_clusters
-                        
-                        # Combined score
-                        score = silhouette - (0.2 * cluster_penalty)
+                        # Semi-supervised: use label agreement if available
+                        if use_labels and sample_labels is not None:
+                            # Calculate agreement with true labels (on non-noise points)
+                            ari = adjusted_rand_score(sample_labels[non_noise], cluster_labels[non_noise])
+                            nmi = normalized_mutual_info_score(sample_labels[non_noise], cluster_labels[non_noise])
+                            
+                            # Combined score: 50% unsupervised quality, 50% label agreement
+                            score = 0.5 * silhouette + 0.3 * ari + 0.2 * nmi
+                            label_quality = f"ARI={ari:.3f}, NMI={nmi:.3f}"
+                        else:
+                            # Unsupervised: bonus for being in the middle of the range
+                            target_clusters = (min_clusters + max_clusters) / 2
+                            cluster_penalty = abs(n_clusters - target_clusters) / max_clusters
+                            
+                            # Combined score
+                            score = silhouette - (0.2 * cluster_penalty)
+                            label_quality = ""
                     else:
                         score = -1
                         silhouette = -1
+                        label_quality = ""
                 else:
                     score = -1
                     silhouette = -1
+                    label_quality = ""
                 
                 results.append({
                     'min_samples': min_samples,
@@ -538,8 +557,10 @@ def optimize_optics_parameters(wafer_maps: np.ndarray,
                     'score': score
                 })
                 
+                status = 'OK' if in_range else 'OUT OF RANGE'
+                label_str = f" {label_quality}" if label_quality else ""
                 print(f"  min_samples={min_samples:2d}, xi={xi:.2f} -> {n_clusters} clusters "
-                      f"(Silhouette={silhouette:.3f}) {'OK' if in_range else 'OUT OF RANGE'}")
+                      f"(Silhouette={silhouette:.3f}{label_str}) {status}")
                 
                 # Update best if better
                 if in_range and score > best_score:
@@ -572,7 +593,9 @@ def discover_patterns(wafer_maps: np.ndarray,
                      xi=None, 
                      visualize=True,
                      auto_tune=False,
-                     expected_clusters=(2, 5)):
+                     expected_clusters=(2, 5),
+                     true_labels=None,
+                     use_labels=False):
     """
     Main function to discover patterns in wafer maps using OPTICS
     
@@ -583,17 +606,22 @@ def discover_patterns(wafer_maps: np.ndarray,
         visualize: Whether to create visualizations
         auto_tune: If True, automatically tune parameters for 2-5 clusters
         expected_clusters: Tuple of (min, max) expected cluster count
+        true_labels: Ground truth labels (optional, for semi-supervised tuning)
+        use_labels: If True, optimize for label agreement (semi-supervised)
         
     Returns:
         Pattern discovery model and cluster labels
     """
     # Auto-tune if requested or if parameters not provided
     if auto_tune or (min_samples is None or xi is None):
-        print("Auto-tuning OPTICS parameters...")
+        mode = "semi-supervised" if use_labels and true_labels is not None else "unsupervised"
+        print(f"Auto-tuning OPTICS parameters ({mode} mode)...")
         min_samples, xi = optimize_optics_parameters(
             wafer_maps, 
             min_clusters=expected_clusters[0],
-            max_clusters=expected_clusters[1]
+            max_clusters=expected_clusters[1],
+            true_labels=true_labels,
+            use_labels=use_labels
         )
         print()
     else:
@@ -612,6 +640,19 @@ def discover_patterns(wafer_maps: np.ndarray,
     if not (expected_clusters[0] <= n_clusters <= expected_clusters[1]):
         print(f"\nWARNING: Found {n_clusters} clusters, expected {expected_clusters[0]}-{expected_clusters[1]}")
         print("Consider re-running with auto_tune=True or adjusting parameters")
+    
+    # Evaluate against true labels if provided
+    if true_labels is not None:
+        cluster_labels = model.clusterer.labels_
+        non_noise = cluster_labels != -1
+        if non_noise.sum() > 0:
+            ari = adjusted_rand_score(true_labels[non_noise], cluster_labels[non_noise])
+            nmi = normalized_mutual_info_score(true_labels[non_noise], cluster_labels[non_noise])
+            
+            print(f"\nAgreement with Known Labels:")
+            print(f"  Adjusted Rand Index: {ari:.4f} (1.0 = perfect match)")
+            print(f"  Normalized Mutual Info: {nmi:.4f} (1.0 = perfect match)")
+            print(f"  Interpretation: {'Excellent' if ari > 0.7 else 'Good' if ari > 0.5 else 'Moderate' if ari > 0.3 else 'Low'} agreement")
     
     # Visualize if requested
     if visualize:
