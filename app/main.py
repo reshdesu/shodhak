@@ -189,8 +189,7 @@ def map_clusters_to_labels(_model, model_path_str):
                 'is_known': pattern_name != "none" and confidence > 60
             }
     
-    # Return both cluster_info and cluster_assignments
-    return cluster_info, cluster_assignments
+    return cluster_info
 
 
 def load_data(max_samples=100):
@@ -313,153 +312,98 @@ if "View Patterns" in tab_pages:
             
             st.stop()
         elif data is None:
-        st.error("No processed data found. Run preprocessing first.")
-        st.code("uv run shodhak.py preprocess")
+            st.error("No processed data found. Run preprocessing first.")
+            st.code("uv run shodhak.py preprocess")
         else:
-        st.success(f"Model loaded: {model.n_clusters} patterns discovered")
-        
-        # Map clusters to labeled patterns (cached)
-        full_data = pickle.load(open(DATA_PATH, 'rb'))
-        X_all = full_data.get('X_train', full_data.get('X_test'))
-        y_all = full_data.get('y_train', full_data.get('y_test'))
-        cluster_info, cluster_assignments = map_clusters_to_labels(model, str(MODEL_PATH))
-        
-        # Show cluster summary with names
-        st.subheader("Discovered Patterns")
-        
-        # Separate known and unknown patterns
-        known_patterns = {k: v for k, v in cluster_info.items() if v['is_known']}
-        unknown_patterns = {k: v for k, v in cluster_info.items() if not v['is_known']}
-        
-        if known_patterns:
-            st.markdown("### Known Patterns (Matched with Labeled Data)")
-            for cluster_id, info in sorted(known_patterns.items()):
-                profile = model.cluster_profiles[cluster_id]
-                with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers", expanded=True):
-                    col1, col2, col3, col4 = st.columns(4)
-            with col1:
-                        st.metric("Pattern Name", info['name'])
-            with col2:
-                        st.metric("Total Wafers", profile['size'])
-            with col3:
-                        st.metric("Match Confidence", f"{info['confidence']:.1f}%")
-                    with col4:
-                        st.metric("Dataset %", f"{profile['percentage']:.1f}%")
-                    
-                    st.caption(f"Matched {info['matched_wafers']}/{info['total_wafers']} wafers to label '{info['name']}'")
-                    
-                    # Show sample wafers from this cluster
-                    st.markdown("**Sample Wafers:**")
-                    cluster_wafer_indices = np.where(cluster_mapping == cluster_id)[0]
-                    if len(cluster_wafer_indices) > 0:
-                        num_samples_to_show = min(5, len(cluster_wafer_indices))
-                        sample_indices = np.random.choice(cluster_wafer_indices, num_samples_to_show, replace=False)
+            st.success(f"Model loaded: {model.n_clusters} patterns discovered")
+            
+            # Map clusters to labeled patterns (cached)
+            cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH))
+            
+            # Show cluster summary with names
+            st.subheader("Discovered Patterns")
+            
+            # Separate known and unknown patterns
+            known_patterns = {k: v for k, v in cluster_mapping.items() if v['is_known']}
+            unknown_patterns = {k: v for k, v in cluster_mapping.items() if not v['is_known']}
+            
+            if known_patterns:
+                st.markdown("### Known Patterns (Matched with Labeled Data)")
+                for cluster_id, info in sorted(known_patterns.items()):
+                    profile = model.cluster_profiles[cluster_id]
+                    with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers", expanded=True):
+                        col1, col2, col3, col4 = st.columns(4)
+                        with col1:
+                            st.metric("Pattern Name", info['name'])
+                        with col2:
+                            st.metric("Total Wafers", profile['size'])
+                        with col3:
+                            st.metric("Match Confidence", f"{info['confidence']:.1f}%")
+                        with col4:
+                            st.metric("Dataset %", f"{profile['percentage']:.1f}%")
                         
-                        import base64
-                        from io import BytesIO
-                        from PIL import Image
-                        
-                        html_images = []
-                        for idx in sample_indices:
-                            rgb_image = wafer_to_rgb(X_all[idx])
-                            pil_img = Image.fromarray(rgb_image)
-                            buffered = BytesIO()
-                            pil_img.save(buffered, format="PNG")
-                            img_str = base64.b64encode(buffered.getvalue()).decode()
-                            html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
-                        
-                        grid_html = f'<div style="display:grid;grid-template-columns:repeat({num_samples_to_show}, 1fr);gap:0px;line-height:0;margin:0;padding:0;width:100%;max-width:500px;">'
-                        for img in html_images:
-                            grid_html += img
-                        grid_html += '</div>'
-                        st.markdown(grid_html, unsafe_allow_html=True)
+                        st.caption(f"Matched {info['matched_wafers']}/{info['total_wafers']} wafers to label '{info['name']}'")
             
             if unknown_patterns:
-            st.markdown("### Unknown/Noise Patterns (Need Classification)")
-            for cluster_id, info in sorted(unknown_patterns.items()):
-                profile = model.cluster_profiles[cluster_id]
-                with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers"):
-                    col1, col2, col3, col4 = st.columns(4)
-                    with col1:
-                        st.metric("Pattern Name", info['name'])
-                    with col2:
-                        st.metric("Total Wafers", profile['size'])
-                    with col3:
-                        st.metric("Match Confidence", f"{info['confidence']:.1f}%")
-                    with col4:
-                        st.metric("Dataset %", f"{profile['percentage']:.1f}%")
-                    
-                    if info['name'] == 'none':
-                        st.info("This cluster mostly contains 'none' (good wafers) - likely noise or edge cases")
-                    else:
-                        st.warning("Low confidence match - engineers should review and classify")
-                    
-                    # Show sample wafers from this cluster
-                    st.markdown("**Sample Wafers:**")
-                    cluster_wafer_indices = np.where(cluster_mapping == cluster_id)[0]
-                    if len(cluster_wafer_indices) > 0:
-                        num_samples_to_show = min(5, len(cluster_wafer_indices))
-                        sample_indices = np.random.choice(cluster_wafer_indices, num_samples_to_show, replace=False)
+                st.markdown("### Unknown/Noise Patterns (Need Classification)")
+                for cluster_id, info in sorted(unknown_patterns.items()):
+                    profile = model.cluster_profiles[cluster_id]
+                    with st.expander(f"Cluster {cluster_id}: {info['name']} - {profile['size']} wafers"):
+                        col1, col2, col3, col4 = st.columns(4)
+                        with col1:
+                            st.metric("Pattern Name", info['name'])
+                        with col2:
+                            st.metric("Total Wafers", profile['size'])
+                        with col3:
+                            st.metric("Match Confidence", f"{info['confidence']:.1f}%")
+                        with col4:
+                            st.metric("Dataset %", f"{profile['percentage']:.1f}%")
                         
-                        import base64
-                        from io import BytesIO
-                        from PIL import Image
-                        
-                        html_images = []
-                        for idx in sample_indices:
-                            rgb_image = wafer_to_rgb(X_all[idx])
-                            pil_img = Image.fromarray(rgb_image)
-                            buffered = BytesIO()
-                            pil_img.save(buffered, format="PNG")
-                            img_str = base64.b64encode(buffered.getvalue()).decode()
-                            html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
-                        
-                        grid_html = f'<div style="display:grid;grid-template-columns:repeat({num_samples_to_show}, 1fr);gap:0px;line-height:0;margin:0;padding:0;width:100%;max-width:500px;">'
-                        for img in html_images:
-                            grid_html += img
-                        grid_html += '</div>'
-                            st.markdown(grid_html, unsafe_allow_html=True)
-        
-        st.markdown("---")
-        
-        # Analyze sample wafers
-        st.subheader("Sample Wafer Analysis")
-        
-        num_samples = st.slider("Number of samples to analyze", 1, 10, 3)
-        
-        if st.button("Analyze Random Samples"):
-            indices = np.random.choice(len(data), min(num_samples, len(data)), replace=False)
+                        if info['name'] == 'none':
+                            st.info("This cluster mostly contains 'none' (good wafers) - likely noise or edge cases")
+                        else:
+                            st.warning("Low confidence match - engineers should review and classify")
             
-            for idx in indices:
-                wafer = data[idx]
-                result = model.predict_pattern(wafer)
+            st.markdown("---")
+            
+            # Analyze sample wafers
+            st.subheader("Sample Wafer Analysis")
+            
+            num_samples = st.slider("Number of samples to analyze", 1, 10, 3)
+            
+            if st.button("Analyze Random Samples"):
+                indices = np.random.choice(len(data), min(num_samples, len(data)), replace=False)
                 
-                with st.expander(f"Wafer #{idx} - Pattern {result['cluster_id']} (Confidence: {result['confidence']:.1%})"):
-                    col1, col2 = st.columns([1, 2])
+                for idx in indices:
+                    wafer = data[idx]
+                    result = model.predict_pattern(wafer)
                     
-                    with col1:
-                        st.pyplot(plot_wafer(wafer))
-                    
-                    with col2:
-                        st.write(f"**Pattern ID:** {result['cluster_id']}")
-                        st.write(f"**Confidence:** {result['confidence']:.1%}")
-                        st.write(f"**Is Novel:** {'YES' if result['is_novel_pattern'] else 'No'}")
+                    with st.expander(f"Wafer #{idx} - Pattern {result['cluster_id']} (Confidence: {result['confidence']:.1%})"):
+                        col1, col2 = st.columns([1, 2])
                         
-                        if result['root_causes']:
-                            st.write("**Top Cause:**")
-                            if result['root_causes'].get('causes'):
-                                cause = result['root_causes']['causes'][0]
-                                st.info(f"{cause['cause']} ({cause['probability']} probability)")
+                        with col1:
+                            st.pyplot(plot_wafer(wafer))
+                        
+                        with col2:
+                            st.write(f"**Pattern ID:** {result['cluster_id']}")
+                            st.write(f"**Confidence:** {result['confidence']:.1%}")
+                            st.write(f"**Is Novel:** {'YES' if result['is_novel_pattern'] else 'No'}")
                             
-                            st.write("**Recommended Actions:**")
-                            for action in result['root_causes'].get('recommended_actions', []):
-                                st.write(f"- {action}")
+                            if result['root_causes']:
+                                st.write("**Top Cause:**")
+                                if result['root_causes'].get('causes'):
+                                    cause = result['root_causes']['causes'][0]
+                                    st.info(f"{cause['cause']} ({cause['probability']} probability)")
+                                
+                                st.write("**Recommended Actions:**")
+                                for action in result['root_causes'].get('recommended_actions', []):
+                                    st.write(f"- {action}")
 
 
 if "Edit Knowledge Base" in tab_pages:
     with tabs[tab_pages["Edit Knowledge Base"]]:
-    st.header("Edit Pattern Knowledge Base")
-    
+        st.header("Edit Pattern Knowledge Base")
+        
         # Check permissions
         if not perm_manager.can_edit_patterns(st.session_state.username):
             st.error("You do not have permission to edit patterns")
@@ -474,13 +418,13 @@ if "Edit Knowledge Base" in tab_pages:
                 for pp in pending_patterns:
                     st.write(f"- **{pp['pattern_name']}** ({pp.get('characteristics', {}).get('cluster_size', 'Unknown')} wafers) - Auto-discovered, needs naming and cause identification")
         
-    kb = load_knowledge_base()
-    
-    if kb is None:
-        st.error("Knowledge base not found!")
-    else:
-        st.info("Edit the knowledge base below. Changes are saved immediately.")
+        kb = load_knowledge_base()
         
+        if kb is None:
+            st.error("Knowledge base not found!")
+        else:
+            st.info("Edit the knowledge base below. Changes are saved immediately.")
+            
             # Separate patterns into reviewed and pending
             reviewed_patterns = [p['pattern_name'] for p in kb['patterns'] 
                                 if not p['pattern_name'].startswith('Unknown-Pattern-')]
@@ -556,9 +500,9 @@ if "Edit Knowledge Base" in tab_pages:
                 st.write("2. Identify the root cause")
                 st.write("3. Update severity and yield impact")
                 st.write("4. Add appropriate actions")
-        
-        # Find the pattern
-        pattern = next(p for p in kb['patterns'] if p['pattern_name'] == selected_pattern)
+            
+            # Find the pattern
+            pattern = next(p for p in kb['patterns'] if p['pattern_name'] == selected_pattern)
         
             st.markdown("---")
             
@@ -715,7 +659,7 @@ if "Edit Knowledge Base" in tab_pages:
                 index=severity_idx
             )
         
-        with col2:
+            with col2:
                 # Parse existing yield impact if it's a range or string
                 current_impact = pattern.get('typical_yield_impact', '0')
                 if isinstance(current_impact, str):
@@ -733,7 +677,7 @@ if "Edit Knowledge Base" in tab_pages:
                     value=current_impact,
                     step=1,
                     help="Expected percentage of wafers affected by this defect (integer)"
-            )
+                )
         
         # Causes
         st.subheader("Root Causes")
@@ -818,7 +762,7 @@ if "Edit Knowledge Base" in tab_pages:
             if is_new_pattern and new_name:
                 changes_summary = f"Reviewed and named new pattern: '{selected_pattern}' to '{new_name}'"
             else:
-            changes_summary = f"Updated {selected_pattern}: {save_notes}" if save_notes else f"Updated {selected_pattern}"
+                changes_summary = f"Updated {selected_pattern}: {save_notes}" if save_notes else f"Updated {selected_pattern}"
             
             save_knowledge_base(kb, st.session_state.username, changes_summary)
             
@@ -831,20 +775,20 @@ if "Edit Knowledge Base" in tab_pages:
 
 if "Add New Pattern" in tab_pages:
     with tabs[tab_pages["Add New Pattern"]]:
-    st.header("Add New Pattern to Knowledge Base")
-    
+        st.header("Add New Pattern to Knowledge Base")
+        
         # Check permissions
         if not perm_manager.can_add_patterns(st.session_state.username):
             st.error("You do not have permission to add patterns")
             st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
             st.stop()
         
-    kb = load_knowledge_base()
-    
-    if kb is None:
-        st.error("Knowledge base not found!")
-    else:
-        st.info("Define a new pattern and its causes")
+        kb = load_knowledge_base()
+        
+        if kb is None:
+            st.error("Knowledge base not found!")
+        else:
+            st.info("Define a new pattern and its causes")
         
         # New pattern form
         with st.form("new_pattern"):
@@ -910,67 +854,67 @@ if "Add New Pattern" in tab_pages:
 
 if "Test Pattern" in tab_pages:
     with tabs[tab_pages["Test Pattern"]]:
-    st.header("Test Pattern Diagnosis")
-    
-    model = load_model()
-    data = load_data(max_samples=20)
-    
+        st.header("Test Pattern Diagnosis")
+        
+        model = load_model()
+        data = load_data(max_samples=20)
+        
         if model is not None and data is not None:
-        st.info("Test the pattern diagnosis system on sample wafers")
-        
-        wafer_idx = st.slider("Select wafer index", 0, len(data)-1, 0)
-        
-        if st.button("Analyze Wafer"):
-            wafer = data[wafer_idx]
-            result = model.predict_pattern(wafer)
+            st.info("Test the pattern diagnosis system on sample wafers")
             
-            col1, col2 = st.columns([1, 2])
+            wafer_idx = st.slider("Select wafer index", 0, len(data)-1, 0)
             
-            with col1:
-                st.subheader("Wafer Map")
-                st.pyplot(plot_wafer(wafer))
-            
-            with col2:
-                st.subheader("Diagnosis Report")
+            if st.button("Analyze Wafer"):
+                wafer = data[wafer_idx]
+                result = model.predict_pattern(wafer)
                 
-                st.write(f"**Pattern:** {result['cluster_name']}")
-                st.write(f"**Pattern ID:** {result['cluster_id']}")
-                st.write(f"**Confidence:** {result['confidence']:.1%}")
-                st.write(f"**Is Novel:** {'YES - REQUIRES INVESTIGATION' if result['is_novel_pattern'] else 'No'}")
+                col1, col2 = st.columns([1, 2])
                 
-                if result['root_causes']:
-                    st.markdown("---")
-                    causes = result['root_causes']
-                    
-                    st.write(f"**Pattern Type:** {causes.get('pattern_name', 'Unknown')}")
-                    st.write(f"**Severity:** {causes.get('severity', 'Unknown')}")
-                    st.write(f"**Yield Impact:** {causes.get('typical_yield_impact', 'Unknown')}")
-                    
-                    if causes.get('confidence_note'):
-                        st.info(causes['confidence_note'])
-                    
-                    st.markdown("---")
-                    st.subheader("Possible Root Causes")
-                    
-                    for i, cause in enumerate(causes.get('causes', []), 1):
-                        with st.expander(f"{i}. {cause['cause']} - {cause['probability']} Probability"):
-                            st.write(f"**Description:** {cause['description']}")
-                            st.write("**Indicators:**")
-                            for ind in cause.get('indicators', []):
-                                st.write(f"- {ind}")
-                    
-                    st.markdown("---")
-                    st.subheader("Recommended Actions")
-                    for i, action in enumerate(causes.get('recommended_actions', []), 1):
-                        st.write(f"{i}. {action}")
+                with col1:
+                    st.subheader("Wafer Map")
+                    st.pyplot(plot_wafer(wafer))
                 
-                # Similar wafers
-                st.markdown("---")
-                st.subheader("Similar Historical Wafers")
-                for i, (idx, score) in enumerate(zip(result['similar_wafers'][:3], result['similarity_scores'][:3]), 1):
-                    st.write(f"{i}. Wafer #{idx} (Similarity: {score:.1%})")
-    else:
-        st.error("Model or data not available")
+                with col2:
+                    st.subheader("Diagnosis Report")
+                    
+                    st.write(f"**Pattern:** {result['cluster_name']}")
+                    st.write(f"**Pattern ID:** {result['cluster_id']}")
+                    st.write(f"**Confidence:** {result['confidence']:.1%}")
+                    st.write(f"**Is Novel:** {'YES - REQUIRES INVESTIGATION' if result['is_novel_pattern'] else 'No'}")
+                    
+                    if result['root_causes']:
+                        st.markdown("---")
+                        causes = result['root_causes']
+                        
+                        st.write(f"**Pattern Type:** {causes.get('pattern_name', 'Unknown')}")
+                        st.write(f"**Severity:** {causes.get('severity', 'Unknown')}")
+                        st.write(f"**Yield Impact:** {causes.get('typical_yield_impact', 'Unknown')}")
+                        
+                        if causes.get('confidence_note'):
+                            st.info(causes['confidence_note'])
+                        
+                        st.markdown("---")
+                        st.subheader("Possible Root Causes")
+                        
+                        for i, cause in enumerate(causes.get('causes', []), 1):
+                            with st.expander(f"{i}. {cause['cause']} - {cause['probability']} Probability"):
+                                st.write(f"**Description:** {cause['description']}")
+                                st.write("**Indicators:**")
+                                for ind in cause.get('indicators', []):
+                                    st.write(f"- {ind}")
+                        
+                        st.markdown("---")
+                        st.subheader("Recommended Actions")
+                        for i, action in enumerate(causes.get('recommended_actions', []), 1):
+                            st.write(f"{i}. {action}")
+                    
+                    # Similar wafers
+                    st.markdown("---")
+                    st.subheader("Similar Historical Wafers")
+                    for i, (idx, score) in enumerate(zip(result['similar_wafers'][:3], result['similarity_scores'][:3]), 1):
+                        st.write(f"{i}. Wafer #{idx} (Similarity: {score:.1%})")
+        else:
+            st.error("Model or data not available")
 
 
 if "Train Model" in tab_pages:
@@ -1193,135 +1137,135 @@ if "User Management" in tab_pages:
 
 if "Audit Log" in tab_pages:
     with tabs[tab_pages["Audit Log"]]:
-    st.header("Audit Log - Change History")
-    
+        st.header("Audit Log - Change History")
+        
         # Check permissions
         if not perm_manager.can_view_audit(st.session_state.username):
             st.error("You do not have permission to view audit logs")
             st.stop()
         
-    st.info("Track all changes to the pattern knowledge base")
-    
-    # Statistics
-    st.subheader("Overview")
-    stats = audit_logger.get_statistics()
-    
-    col1, col2, col3, col4 = st.columns(4)
-    with col1:
-        st.metric("Total Changes", stats['total_changes'])
-    with col2:
-        st.metric("Contributors", stats['unique_users'])
-    with col3:
-        st.metric("Patterns Modified", stats['patterns_modified'])
-    with col4:
-        if stats.get('actions'):
-            most_common = max(stats['actions'].items(), key=lambda x: x[1])
-            st.metric("Most Common", f"{most_common[0]}")
-    
+        st.info("Track all changes to the pattern knowledge base")
+        
+        # Statistics
+        st.subheader("Overview")
+        stats = audit_logger.get_statistics()
+        
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Total Changes", stats['total_changes'])
+        with col2:
+            st.metric("Contributors", stats['unique_users'])
+        with col3:
+            st.metric("Patterns Modified", stats['patterns_modified'])
+        with col4:
+            if stats.get('actions'):
+                most_common = max(stats['actions'].items(), key=lambda x: x[1])
+                st.metric("Most Common", f"{most_common[0]}")
+        
     # Changes per user
-    if stats.get('changes_per_user'):
-        st.subheader("Changes by User")
-        user_data = stats['changes_per_user']
-        st.bar_chart(user_data)
-    
-    st.markdown("---")
-    
+        if stats.get('changes_per_user'):
+            st.subheader("Changes by User")
+            user_data = stats['changes_per_user']
+            st.bar_chart(user_data)
+        
+        st.markdown("---")
+        
     # Filters
-    st.subheader("Filter Changes")
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        filter_user = st.selectbox("Filter by User", ["All"] + list(stats.get('changes_per_user', {}).keys()))
-    
-    with col2:
-        filter_date = st.date_input("Filter by Date (optional)")
-    
-    with col3:
-        limit = st.number_input("Show last N changes", min_value=10, max_value=500, value=50)
-    
+        st.subheader("Filter Changes")
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            filter_user = st.selectbox("Filter by User", ["All"] + list(stats.get('changes_per_user', {}).keys()))
+        
+        with col2:
+            filter_date = st.date_input("Filter by Date (optional)")
+        
+        with col3:
+            limit = st.number_input("Show last N changes", min_value=10, max_value=500, value=50)
+        
     # Get changes
-    if filter_user != "All":
-        changes = audit_logger.get_changes_by_user(filter_user)
-    elif filter_date:
-        date_str = filter_date.strftime("%Y-%m-%d")
-        changes = audit_logger.get_changes_by_date(date_str)
-    else:
-        changes = audit_logger.get_recent_changes(limit)
-    
-    st.markdown("---")
-    
+        if filter_user != "All":
+            changes = audit_logger.get_changes_by_user(filter_user)
+        elif filter_date:
+            date_str = filter_date.strftime("%Y-%m-%d")
+            changes = audit_logger.get_changes_by_date(date_str)
+        else:
+            changes = audit_logger.get_recent_changes(limit)
+        
+        st.markdown("---")
+        
     # Display changes
-    st.subheader(f"Recent Changes ({len(changes)} entries)")
-    
-    for change in changes:
-        timestamp = datetime.fromisoformat(change['timestamp'])
-        formatted_time = timestamp.strftime("%Y-%m-%d %H:%M:%S")
+        st.subheader(f"Recent Changes ({len(changes)} entries)")
         
-        with st.expander(f"{formatted_time} - {change['username']} - {change['action']} - {change['pattern_name']}"):
-            col1, col2 = st.columns([1, 3])
+        for change in changes:
+            timestamp = datetime.fromisoformat(change['timestamp'])
+            formatted_time = timestamp.strftime("%Y-%m-%d %H:%M:%S")
             
-            with col1:
-                st.write("**Details:**")
-                st.write(f"User: {change['username']}")
-                st.write(f"Action: {change['action']}")
-                st.write(f"Pattern: {change['pattern_name']}")
-                st.write(f"Field: {change['field']}")
-            
-            with col2:
-                if change.get('notes'):
-                    st.write(f"**Notes:** {change['notes']}")
+            with st.expander(f"{formatted_time} - {change['username']} - {change['action']} - {change['pattern_name']}"):
+                col1, col2 = st.columns([1, 3])
                 
-                if change.get('changes_summary'):
-                    st.write(f"**Summary:** {change['changes_summary']}")
+                with col1:
+                    st.write("**Details:**")
+                    st.write(f"User: {change['username']}")
+                    st.write(f"Action: {change['action']}")
+                    st.write(f"Pattern: {change['pattern_name']}")
+                    st.write(f"Field: {change['field']}")
                 
-                if change.get('old_value') and change.get('new_value'):
-                    st.write("**Changes:**")
-                    col_a, col_b = st.columns(2)
-                    with col_a:
-                        st.text_area("Before", change['old_value'], height=100, key=f"old_{change['timestamp']}")
-                    with col_b:
-                        st.text_area("After", change['new_value'], height=100, key=f"new_{change['timestamp']}")
-    
+                with col2:
+                    if change.get('notes'):
+                        st.write(f"**Notes:** {change['notes']}")
+                    
+                    if change.get('changes_summary'):
+                        st.write(f"**Summary:** {change['changes_summary']}")
+                    
+                    if change.get('old_value') and change.get('new_value'):
+                        st.write("**Changes:**")
+                        col_a, col_b = st.columns(2)
+                        with col_a:
+                            st.text_area("Before", change['old_value'], height=100, key=f"old_{change['timestamp']}")
+                        with col_b:
+                            st.text_area("After", change['new_value'], height=100, key=f"new_{change['timestamp']}")
+        
     # Export options
-    st.markdown("---")
-    st.subheader("Export Audit Report")
-    
-    if st.button("Export to TXT"):
-        output_file = f"audit_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+        st.markdown("---")
+        st.subheader("Export Audit Report")
         
-        filter_username = None if filter_user == "All" else filter_user
-        filter_start_date = filter_date.strftime("%Y-%m-%d") if filter_date else None
-        
-        audit_logger.export_report(
-            output_file,
-            start_date=filter_start_date,
-            username=filter_username
-        )
-        
-        st.success(f"Report exported to {output_file}")
-        
-        # Offer download
-        with open(output_file, 'r') as f:
-            st.download_button(
-                "Download Report",
-                f.read(),
-                file_name=output_file,
-                mime="text/plain"
+        if st.button("Export to TXT"):
+            output_file = f"audit_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+            
+            filter_username = None if filter_user == "All" else filter_user
+            filter_start_date = filter_date.strftime("%Y-%m-%d") if filter_date else None
+            
+            audit_logger.export_report(
+                output_file,
+                start_date=filter_start_date,
+                username=filter_username
             )
+            
+            st.success(f"Report exported to {output_file}")
+            
+        # Offer download
+            with open(output_file, 'r') as f:
+                st.download_button(
+                    "Download Report",
+                    f.read(),
+                    file_name=output_file,
+                    mime="text/plain"
+                )
 
 
 # Footer
-st.sidebar.markdown("---")
-st.sidebar.markdown("### About")
-st.sidebar.info("""
-**Shodhak Pattern Management**
+        st.sidebar.markdown("---")
+        st.sidebar.markdown("### About")
+        st.sidebar.info("""
+        **Shodhak Pattern Management**
 
-This app allows engineers to:
-- Review discovered patterns
-- Update the knowledge base
-- Add new pattern definitions
-- Test diagnosis system
+        This app allows engineers to:
+        - Review discovered patterns
+        - Update the knowledge base
+        - Add new pattern definitions
+        - Test diagnosis system
 
-Knowledge base: `data/knowledge/pattern_causes.yaml`
-""")
+        Knowledge base: `data/knowledge/pattern_causes.yaml`
+        """)
 
