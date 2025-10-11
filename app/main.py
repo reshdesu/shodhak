@@ -450,13 +450,20 @@ if "View Patterns" in tab_pages:
                 num_samples = st.number_input("Samples", min_value=1, max_value=10, value=3, step=1)
             
             if st.button("Analyze Random Samples"):
+                # Get cluster mapping for pattern names
+                cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH), _cache_version=2)
+                
                 indices = np.random.choice(len(data), min(num_samples, len(data)), replace=False)
                 
                 for idx in indices:
                     wafer = data[idx]
                     result = model.predict_pattern(wafer)
                     
-                    with st.expander(f"Wafer #{idx} - Pattern {result['cluster_id']} (Confidence: {result['confidence']:.1%})"):
+                    # Get pattern name from mapping
+                    cluster_id = result['cluster_id']
+                    pattern_name = cluster_mapping.get(cluster_id, {}).get('name', f'Pattern-{cluster_id}')
+                    
+                    with st.expander(f"Wafer #{idx} - {pattern_name} (Confidence: {result['confidence']:.1%})"):
                         col1, col2 = st.columns([1, 2])
                         
                         with col1:
@@ -464,7 +471,7 @@ if "View Patterns" in tab_pages:
                             st.pyplot(fig)
                         
                         with col2:
-                            st.write(f"**Pattern ID:** {result['cluster_id']}")
+                            st.write(f"**Pattern:** {pattern_name} (Cluster {cluster_id})")
                             st.write(f"**Confidence:** {result['confidence']:.1%}")
                             st.write(f"**Is Novel:** {'YES' if result['is_novel_pattern'] else 'No'}")
                             
@@ -946,8 +953,15 @@ if "Test Pattern" in tab_pages:
                 wafer_idx = st.number_input("Wafer Index", min_value=0, max_value=len(data)-1, value=0, step=1)
             
             if st.button("Analyze Wafer"):
+                # Get cluster mapping for pattern names
+                cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH), _cache_version=2)
+                
                 wafer = data[wafer_idx]
                 result = model.predict_pattern(wafer)
+                
+                # Get pattern name from mapping
+                cluster_id = result['cluster_id']
+                pattern_name = cluster_mapping.get(cluster_id, {}).get('name', f'Pattern-{cluster_id}')
                 
                 col1, col2 = st.columns([1, 2])
                 
@@ -959,8 +973,8 @@ if "Test Pattern" in tab_pages:
                 with col2:
                     st.subheader("Diagnosis Report")
                     
-                    st.write(f"**Pattern:** {result['cluster_name']}")
-                    st.write(f"**Pattern ID:** {result['cluster_id']}")
+                    st.write(f"**Pattern:** {pattern_name}")
+                    st.write(f"**Cluster ID:** {cluster_id}")
                     st.write(f"**Confidence:** {result['confidence']:.1%}")
                     st.write(f"**Is Novel:** {'YES - REQUIRES INVESTIGATION' if result['is_novel_pattern'] else 'No'}")
                     
