@@ -457,7 +457,7 @@ if "Edit Knowledge Base" in tab_pages:
                                         with cols[col_idx]:
                                             # Convert to RGB and display directly
                                             rgb_image = wafer_to_rgb(X_data[sample_indices[sample_idx]])
-                                            st.image(rgb_image, use_column_width=True)
+                                            st.image(rgb_image, use_container_width=True)
                             
                             st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
                         else:
