@@ -417,6 +417,7 @@ class WaferPatternDiscovery:
         'xi': self.xi,
         'stored_features': self.stored_features,
         'cluster_labels': getattr(self, 'cluster_labels', None),
+        'nn_searcher': getattr(self, 'nn_searcher', None),
         'pattern_knowledge': self.pattern_knowledge
         }
         
@@ -444,8 +445,15 @@ class WaferPatternDiscovery:
         instance.features_pca = model_data['features_pca']
         instance.stored_features = model_data.get('stored_features')
         instance.cluster_labels = model_data.get('cluster_labels')  # Load cluster assignments
+        instance.nn_searcher = model_data.get('nn_searcher')  # Load nearest neighbor searcher
         instance.pattern_knowledge = model_data.get('pattern_knowledge')
         instance.features_fitted = True
+        
+        # Recreate nn_searcher if missing (for old models)
+        if instance.nn_searcher is None and instance.stored_features is not None:
+            from sklearn.neighbors import NearestNeighbors
+            instance.nn_searcher = NearestNeighbors(n_neighbors=5, metric='euclidean')
+            instance.nn_searcher.fit(instance.stored_features)
         
         return instance
 
