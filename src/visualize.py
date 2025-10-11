@@ -37,6 +37,26 @@ def load_preprocessed_data(processed_path):
     return data
 
 
+def plot_wafer_map(wafer_map, title=None):
+    """Plot a single wafer map"""
+    fig, ax = plt.subplots(figsize=(6, 6))
+    
+    # Plot wafer map
+    im = ax.imshow(wafer_map, cmap='hot', interpolation='nearest')
+    
+    if title:
+        ax.set_title(title, fontsize=14, fontweight='bold')
+    
+    ax.set_xlabel('X Position')
+    ax.set_ylabel('Y Position')
+    
+    # Add colorbar
+    plt.colorbar(im, ax=ax, label='Defect Intensity')
+    
+    plt.tight_layout()
+    return fig
+
+
 def plot_sample_wafer_maps(X, y, class_names, num_samples=9, save_path=None):
     """Plot sample wafer maps for each class"""
     num_classes = len(class_names)
