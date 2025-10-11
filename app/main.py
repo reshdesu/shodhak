@@ -144,8 +144,8 @@ def load_model():
     return None
 
 
-@st.cache_data(ttl=3600)  # Cache for 1 hour
-def map_clusters_to_labels(_model, model_path_str):
+@st.cache_data(ttl=3600, show_spinner="Mapping patterns...")  # Cache for 1 hour
+def map_clusters_to_labels(_model, model_path_str, _cache_version=2):
     """Map OPTICS clusters to labeled pattern names (cached)"""
     from features import extract_spatial_features
     from data_loader import get_class_mapping
@@ -318,7 +318,7 @@ if "View Patterns" in tab_pages:
             st.success(f"Model loaded: {model.n_clusters} patterns discovered")
             
             # Map clusters to labeled patterns (cached)
-            cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH))
+            cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH), _cache_version=2)
             
             # Show cluster summary with names
             st.subheader("Discovered Patterns")
