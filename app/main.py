@@ -538,6 +538,13 @@ elif page == "Train Model":
     # Get training config
     train_config = perm_manager.get_training_config()
     
+    # Check if labels are available
+    labels_available = False
+    if DATA_PATH.exists():
+        with open(DATA_PATH, 'rb') as f:
+            data_check = pickle.load(f)
+        labels_available = 'y_train' in data_check and data_check['y_train'] is not None
+    
     # Training options
     col1, col2 = st.columns(2)
     
@@ -547,8 +554,16 @@ elif page == "Train Model":
         max_clusters = st.number_input("Max clusters", 2, 10, train_config.get('max_clusters', 5))
     
     with col2:
-        use_labels = st.checkbox("Use existing labels (semi-supervised)", 
-                                value=train_config.get('use_labels', False))
+        # Automatically use labels if available, show as info
+        if labels_available:
+            st.info("Existing labels detected - Semi-supervised mode enabled")
+            st.write(f"Using labels to optimize clustering for better alignment with known patterns")
+            use_labels = True
+        else:
+            st.warning("No labels available - Unsupervised mode")
+            st.write("Pure data-driven pattern discovery")
+            use_labels = False
+        
         if not auto_tune:
             min_samples = st.number_input("Min samples", 10, 100, 30)
             xi = st.number_input("Xi parameter", 0.01, 0.20, 0.05, step=0.01)

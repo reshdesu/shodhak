@@ -161,7 +161,7 @@ class PermissionManager:
                 'auto_tune': self.db.get_config('training.auto_tune', True),
                 'min_clusters': self.db.get_config('training.min_clusters', 2),
                 'max_clusters': self.db.get_config('training.max_clusters', 5),
-                'use_labels': self.db.get_config('training.use_labels', False),
+                'use_labels': self.db.get_config('training.use_labels', 'auto'),
                 'require_approval': self.db.get_config('training.require_approval', True)
             }
         
@@ -170,7 +170,7 @@ class PermissionManager:
             'auto_tune': True,
             'min_clusters': 2,
             'max_clusters': 5,
-            'use_labels': False,
+            'use_labels': 'auto',  # auto = use if available
             'require_approval': True
         })
 
