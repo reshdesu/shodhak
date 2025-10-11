@@ -38,23 +38,34 @@ st.set_page_config(
     layout="wide"
 )
 
-# Custom CSS to reduce gaps between images
+# Custom CSS to remove gaps between images
 st.markdown("""
 <style>
-    /* Reduce column gaps */
+    /* Remove column gaps completely */
     [data-testid="column"] {
-        padding: 0px 2px !important;
+        padding: 0px 1px !important;
     }
     
-    /* Reduce space around images */
+    /* Remove all space around images */
     .stImage {
         margin: 0px !important;
         padding: 0px !important;
     }
     
-    /* Compact layout */
+    /* Remove gaps in image containers */
+    div[data-testid="stImage"] {
+        margin: 0px !important;
+        padding: 0px !important;
+    }
+    
+    /* Ultra compact layout */
     div[data-testid="stVerticalBlock"] > div {
-        gap: 0.2rem !important;
+        gap: 0rem !important;
+    }
+    
+    /* Remove spacing between rows */
+    .row-widget {
+        margin: 0px !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -123,13 +134,19 @@ def load_data(max_samples=100):
     return None
 
 
-def plot_wafer(wafer_map, size=(0.75, 0.75)):
-    """Plot a wafer map - very small size for compact grid display"""
-    fig, ax = plt.subplots(figsize=size, dpi=80)
-    ax.imshow(wafer_map, cmap='hot', interpolation='nearest')
-    ax.axis('off')
-    ax.set_position([0, 0, 1, 1])  # Remove all margins
-    return fig
+def wafer_to_rgb(wafer_map):
+    """Convert wafer map to RGB image using hot colormap"""
+    # Normalize to 0-1
+    wm_norm = (wafer_map - wafer_map.min()) / (wafer_map.max() - wafer_map.min() + 1e-8)
+    
+    # Apply hot colormap
+    import matplotlib.cm as cm
+    colored = cm.hot(wm_norm)
+    
+    # Convert to RGB (drop alpha channel)
+    rgb = (colored[:, :, :3] * 255).astype('uint8')
+    
+    return rgb
 
 
 # Main App
@@ -438,10 +455,9 @@ if "Edit Knowledge Base" in tab_pages:
                                     sample_idx = row * cols_per_row + col_idx
                                     if sample_idx < num_to_show:
                                         with cols[col_idx]:
-                                            fig = plot_wafer(X_data[sample_indices[sample_idx]])
-                                            # Use custom HTML to reduce spacing
-                                            st.pyplot(fig, use_container_width=True)
-                                            plt.close(fig)
+                                            # Convert to RGB and display directly
+                                            rgb_image = wafer_to_rgb(X_data[sample_indices[sample_idx]])
+                                            st.image(rgb_image, use_column_width=True)
                             
                             st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
                         else:
