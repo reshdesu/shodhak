@@ -2,22 +2,18 @@
 
 A production-ready Python project for classifying semiconductor wafer defect patterns using **interpretable machine learning** models. Designed for semiconductor engineers who need explainable predictions.
 
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![Accuracy](https://img.shields.io/badge/accuracy-96.6%25-brightgreen.svg)]()
-[![License](https://img.shields.io/badge/license-MIT-green.svg)]()
+## Key Features
 
-## ✨ Key Features
-
-- 🎯 **96.6% Accuracy** with interpretable classical ML models
-- 🔍 **Fully Explainable** - Engineers can understand WHY the model predicts
-- ⚡ **Fast** - < 1ms inference time per wafer
-- 🏭 **Production Ready** - Complete API and deployment guides
-- 📊 **Comprehensive Analysis** - Compare interpretable vs deep learning models
-- 🚀 **Quick Testing** - Test with 10K samples in 2-3 minutes
+- **96.6% Accuracy** with interpretable classical ML models
+- **Fully Explainable** - Engineers can understand WHY the model predicts
+- **Fast** - Less than 1ms inference time per wafer
+- **Production Ready** - Complete API and deployment guides
+- **Comprehensive Analysis** - Compare interpretable vs deep learning models
+- **Quick Testing** - Test with 10K samples in 2-3 minutes
 
 ---
 
-## 📊 Dataset
+## Dataset
 
 The **WM-811K** dataset contains **811,457** wafer maps from real-world semiconductor manufacturing with **9 defect pattern classes**:
 
@@ -37,18 +33,18 @@ The **WM-811K** dataset contains **811,457** wafer maps from real-world semicond
 
 ---
 
-## 🏗️ Project Structure
+## Project Structure
 
 ```
 shodhak/
-├── 📄 README.md                    # This file
-├── 📄 PRODUCTION_GUIDE.md          # How to deploy in production
-├── 📄 HOW_TO_TEST.md               # Testing instructions
-├── 📄 ENGINEER_GUIDE.md            # Interpretable vs Abstract models
-├── 📄 QUICKSTART.md                # Quick start guide
-├── 📄 PROJECT_SUMMARY.md           # Project overview
+├── README.md                      # This file
+├── PRODUCTION_GUIDE.md            # How to deploy in production
+├── HOW_TO_TEST.md                 # Testing instructions
+├── ENGINEER_GUIDE.md              # Interpretable vs Abstract models
+├── QUICKSTART.md                  # Quick start guide
+├── PROJECT_SUMMARY.md             # Project overview
 │
-├── 📂 src/                         # Source code
+├── src/                           # Source code
 │   ├── data_loader.py             # Data loading & PyTorch datasets
 │   ├── preprocess.py              # Data preprocessing pipeline
 │   ├── classical_models.py        # Interpretable ML models (RF, SVM, etc.)
@@ -58,12 +54,12 @@ shodhak/
 │   ├── evaluate.py                # Model evaluation
 │   ├── visualize.py               # Visualization utilities
 │   ├── model_comparison.py        # Compare all models
-│   └── predict.py                 # 🚀 Production inference API
+│   └── predict.py                 # Production inference API
 │
-├── 📂 notebooks/
+├── notebooks/
 │   └── eda.ipynb                  # Exploratory Data Analysis
 │
-├── 📂 data/                        # Data directory (gitignored)
+├── data/                          # Data directory (gitignored)
 │   ├── raw/                       # LSWMD.pkl (download from Kaggle)
 │   ├── processed/                 # Preprocessed data
 │   └── models/                    # Trained models & results
@@ -77,7 +73,7 @@ shodhak/
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Installation
 
@@ -125,11 +121,11 @@ Test Accuracy: 96.62%
 
 ---
 
-## 📖 Usage
+## Usage
 
 ### Training Models
 
-#### Option 1: Classical ML (Interpretable) - Recommended ⭐
+#### Option 1: Classical ML (Interpretable) - Recommended
 
 ```bash
 # Preprocess data
@@ -140,16 +136,16 @@ python src/train_classical.py
 ```
 
 **Results:**
-- ✅ Random Forest: **96.6%** accuracy
-- ✅ Gradient Boosting: **96.5%** accuracy  
-- ✅ Decision Tree: **93.1%** accuracy
-- ✅ SVM: **91.5%** accuracy
+- Random Forest: **96.6%** accuracy
+- Gradient Boosting: **96.5%** accuracy  
+- Decision Tree: **93.1%** accuracy
+- SVM: **91.5%** accuracy
 
 **Why Use This?**
-- 🔍 **Explainable**: See WHY the model predicts
-- ⚡ **Fast**: < 1ms per prediction
-- 🎓 **Engineer-Friendly**: Feature importance shows what matters
-- 📊 **Production-Ready**: Easy to deploy and maintain
+- **Explainable**: See WHY the model predicts
+- **Fast**: Less than 1ms per prediction
+- **Engineer-Friendly**: Feature importance shows what matters
+- **Production-Ready**: Easy to deploy and maintain
 
 #### Option 2: Deep Learning (CNN)
 
@@ -179,7 +175,7 @@ Generates comprehensive comparison report showing:
 
 ---
 
-## 🏭 Production Usage
+## Production Usage
 
 ### Python API
 
@@ -239,17 +235,17 @@ Interpretation:
 
 ---
 
-## 📊 Model Performance
+## Model Performance
 
 ### Tested Results (8,584 samples)
 
 | Model | Accuracy | Speed | Interpretable | Production Ready |
 |-------|----------|-------|---------------|------------------|
-| **Random Forest** ⭐ | **96.6%** | <1ms | ✅ YES | ✅ YES |
-| Gradient Boosting | 96.5% | <1ms | ✅ YES | ✅ YES |
-| Decision Tree | 93.1% | <0.5ms | ✅ YES | ✅ YES |
-| SVM | 91.5% | ~2ms | ✅ YES | ✅ YES |
-| CNN (Deep Learning) | ~94-96% | ~10ms | ❌ NO | ⚠️ Complex |
+| **Random Forest** | **96.6%** | <1ms | YES | YES |
+| Gradient Boosting | 96.5% | <1ms | YES | YES |
+| Decision Tree | 93.1% | <0.5ms | YES | YES |
+| SVM | 91.5% | ~2ms | YES | YES |
+| CNN (Deep Learning) | ~94-96% | ~10ms | NO | Complex |
 
 ### Feature Importance (What Matters Most)
 
@@ -260,22 +256,22 @@ Top features for classification:
 4. **Edge Defects** (6.9%) - Edge defect patterns
 5. **Defect Density** (5.3%) - Overall defect concentration
 
-→ Engineers can verify these make physical sense!
+Engineers can verify these make physical sense!
 
 ---
 
-## 🎯 Why Interpretable ML?
+## Why Interpretable ML?
 
 ### For Semiconductor Engineers:
 
-✅ **Explainable to Management** - "The model detected high edge defects with 94% confidence"  
-✅ **Customer Trust** - Can show WHY we classified their wafer  
-✅ **Regulatory Compliance** - Auditable decision-making process  
-✅ **Easy Debugging** - If it fails, you know why  
-✅ **Fast Deployment** - No GPU needed, runs anywhere  
-✅ **Low Maintenance** - Simple to understand and update  
+- **Explainable to Management** - "The model detected high edge defects with 94% confidence"  
+- **Customer Trust** - Can show WHY we classified their wafer  
+- **Regulatory Compliance** - Auditable decision-making process  
+- **Easy Debugging** - If it fails, you know why  
+- **Fast Deployment** - No GPU needed, runs anywhere  
+- **Low Maintenance** - Simple to understand and update  
 
-❓ **When to Use Deep Learning?**
+**When to Use Deep Learning?**
 - Accuracy improvement > 5% (rare in our tests)
 - Have > 100K samples
 - Don't need explanations
@@ -285,7 +281,7 @@ Top features for classification:
 
 ---
 
-## 📚 Documentation
+## Documentation
 
 | Document | Description |
 |----------|-------------|
@@ -297,7 +293,7 @@ Top features for classification:
 
 ---
 
-## 🧪 Testing
+## Testing
 
 ### Quick Test (2-3 minutes)
 
@@ -316,12 +312,12 @@ python src/train_classical.py
 
 ```bash
 # Verify everything works
-python -c "from src.predict import WaferMapClassifier; print('✓ Ready')"
+python -c "from src.predict import WaferMapClassifier; print('Ready')"
 ```
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
 Edit `config.yaml` to customize:
 
@@ -347,7 +343,7 @@ model:
 
 ---
 
-## 📦 Requirements
+## Requirements
 
 - **Python**: 3.8+
 - **Core**: PyTorch, NumPy, Pandas, Scikit-learn
@@ -361,7 +357,7 @@ uv pip install -r requirements.txt
 
 ---
 
-## 🎓 Research & References
+## Research & References
 
 ### Dataset
 - [WM-811K on Kaggle](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map)
@@ -375,7 +371,7 @@ uv pip install -r requirements.txt
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Areas for improvement:
 - Additional classical ML models
@@ -386,25 +382,25 @@ Contributions are welcome! Areas for improvement:
 
 ---
 
-## 📝 License
+## License
 
 This project is open source and available under the MIT License.
 
 ---
 
-## 🌟 Highlights
+## Highlights
 
-- ✅ **Tested**: 96.6% accuracy on 8,584 samples
-- ✅ **Production Ready**: Complete inference API
-- ✅ **Interpretable**: Engineers can explain decisions
-- ✅ **Fast**: < 1ms per prediction
-- ✅ **Well Documented**: 5 comprehensive guides
-- ✅ **Easy to Use**: Works out of the box
-- ✅ **Deployed**: Available on GitHub
+- **Tested**: 96.6% accuracy on 8,584 samples
+- **Production Ready**: Complete inference API
+- **Interpretable**: Engineers can explain decisions
+- **Fast**: Less than 1ms per prediction
+- **Well Documented**: 5 comprehensive guides
+- **Easy to Use**: Works out of the box
+- **Deployed**: Available on GitHub
 
 ---
 
-## 🚀 Get Started
+## Get Started
 
 ```bash
 # Clone and setup
@@ -430,7 +426,5 @@ print(result['predicted_class'])
 ```
 
 ---
-
-**Made with ❤️ for semiconductor engineers who need explainable AI**
 
 **Repository**: https://github.com/reshdesu/shodhak
