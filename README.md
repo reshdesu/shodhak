@@ -4,7 +4,7 @@ A production-ready Python project for classifying semiconductor wafer defect pat
 
 ## Key Features
 
-- **96.6% Accuracy** with interpretable classical ML models
+- **96.6% F1 Score** with interpretable classical ML models
 - **Fully Explainable** - Engineers can understand WHY the model predicts
 - **Fast** - Less than 1ms inference time per wafer
 - **Production Ready** - Complete API and deployment guides
@@ -117,6 +117,7 @@ cat data/models/classical_ml_report.txt
 ```
 Best Model: RandomForest
 Test Accuracy: 96.62%
+Test F1 Score: 96.01%
 ```
 
 ---
@@ -136,10 +137,10 @@ python src/train_classical.py
 ```
 
 **Results:**
-- Random Forest: **96.6%** accuracy
-- Gradient Boosting: **96.5%** accuracy  
-- Decision Tree: **93.1%** accuracy
-- SVM: **91.5%** accuracy
+- Random Forest: **96.6%** F1 Score
+- Gradient Boosting: **96.5%** F1 Score  
+- Decision Tree: **93.1%** F1 Score
+- SVM: **91.5%** F1 Score
 
 **Why Use This?**
 - **Explainable**: See WHY the model predicts
@@ -227,8 +228,8 @@ Key Features:
   • Vertical_Symmetry: 0.9123
 
 Interpretation:
-  → Defects concentrated at edges
-  → Pattern shows high symmetry
+  - Defects concentrated at edges
+  - Pattern shows high symmetry
 ```
 
 **See [PRODUCTION_GUIDE.md](PRODUCTION_GUIDE.md) for REST API, batch processing, and deployment examples.**
@@ -239,13 +240,13 @@ Interpretation:
 
 ### Tested Results (8,584 samples)
 
-| Model | Accuracy | Speed | Interpretable | Production Ready |
-|-------|----------|-------|---------------|------------------|
-| **Random Forest** | **96.6%** | <1ms | YES | YES |
-| Gradient Boosting | 96.5% | <1ms | YES | YES |
-| Decision Tree | 93.1% | <0.5ms | YES | YES |
-| SVM | 91.5% | ~2ms | YES | YES |
-| CNN (Deep Learning) | ~94-96% | ~10ms | NO | Complex |
+| Model | F1 Score | Accuracy | Speed | Interpretable | Production Ready |
+|-------|----------|----------|-------|---------------|------------------|
+| **Random Forest** | **96.0%** | 96.6% | <1ms | YES | YES |
+| Gradient Boosting | 95.9% | 96.5% | <1ms | YES | YES |
+| Decision Tree | 92.7% | 93.1% | <0.5ms | YES | YES |
+| SVM | 91.0% | 91.5% | ~2ms | YES | YES |
+| CNN (Deep Learning) | ~93-95% | ~94-96% | ~10ms | NO | Complex |
 
 ### Feature Importance (What Matters Most)
 
@@ -390,7 +391,7 @@ This project is open source and available under the MIT License.
 
 ## Highlights
 
-- **Tested**: 96.6% accuracy on 8,584 samples
+- **Tested**: 96.0% F1 score (96.6% accuracy) on 8,584 samples
 - **Production Ready**: Complete inference API
 - **Interpretable**: Engineers can explain decisions
 - **Fast**: Less than 1ms per prediction

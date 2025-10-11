@@ -7,7 +7,7 @@ import numpy as np
 import pickle
 import yaml
 from pathlib import Path
-from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.metrics import classification_report, confusion_matrix, f1_score
 import matplotlib.pyplot as plt
 import seaborn as sns
 
@@ -62,11 +62,11 @@ def main():
     print("CLASSICAL ML FOR SEMICONDUCTOR ENGINEERS")
     print("="*70)
     print("\nThese models provide:")
-    print("  ✓ Interpretable features (center of mass, symmetry, zones)")
-    print("  ✓ Feature importance rankings")
-    print("  ✓ Explainable predictions")
-    print("  ✓ Fast training and inference")
-    print("  ✓ No black-box neural networks")
+    print("  - Interpretable features (center of mass, symmetry, zones)")
+    print("  - Feature importance rankings")
+    print("  - Explainable predictions")
+    print("  - Fast training and inference")
+    print("  - No black-box neural networks")
     print("="*70)
     
     # Load preprocessed data
@@ -109,14 +109,19 @@ def main():
         X_val_features, y_val
     )
     
-    # Get best model
-    best_model_name = max(
-        models.keys(),
-        key=lambda k: models[k].score(X_val_features, y_val)
-    )
+    # Get best model based on F1 score (better for imbalanced datasets)
+    best_model_name = None
+    best_f1 = 0
+    for name, model in models.items():
+        y_val_pred = model.predict(X_val_features)
+        val_f1 = f1_score(y_val, y_val_pred, average='weighted')
+        if val_f1 > best_f1:
+            best_f1 = val_f1
+            best_model_name = name
+    
     best_model = models[best_model_name]
     
-    print(f"\n🏆 Best Model: {best_model_name}")
+    print(f"\nBest Model: {best_model_name}")
     
     # Explain feature importance
     feature_names = get_feature_names()
@@ -127,10 +132,12 @@ def main():
     print("TEST SET EVALUATION")
     print("="*70)
     
-    test_acc = best_model.score(X_test_features, y_test) * 100
-    print(f"\nTest Accuracy: {test_acc:.2f}%")
-    
     y_pred = best_model.predict(X_test_features)
+    test_acc = best_model.score(X_test_features, y_test) * 100
+    test_f1 = f1_score(y_test, y_pred, average='weighted') * 100
+    
+    print(f"\nTest Accuracy: {test_acc:.2f}%")
+    print(f"Test F1 Score (Weighted): {test_f1:.2f}%")
     
     # Classification report
     class_names = get_class_names()
@@ -150,7 +157,7 @@ def main():
         model_file = Path(models_path) / f'{name.lower()}_model.pkl'
         with open(model_file, 'wb') as f:
             pickle.dump(model, f)
-        print(f"✓ Saved {name} to {model_file}")
+        print(f"Saved {name} to {model_file}")
     
     # Save features for later use
     features_file = Path(models_path) / 'test_features.npz'
@@ -159,7 +166,7 @@ def main():
              y_test=y_test,
              y_pred=y_pred,
              feature_names=feature_names)
-    print(f"✓ Saved test features to {features_file}")
+    print(f"Saved test features to {features_file}")
     
     # Save classification report
     report_file = Path(models_path) / 'classical_ml_report.txt'
@@ -168,12 +175,15 @@ def main():
         f.write("CLASSICAL ML MODELS - RESULTS FOR SEMICONDUCTOR ENGINEERS\n")
         f.write("="*70 + "\n\n")
         f.write(f"Best Model: {best_model_name}\n")
-        f.write(f"Test Accuracy: {test_acc:.2f}%\n\n")
+        f.write(f"Test Accuracy: {test_acc:.2f}%\n")
+        f.write(f"Test F1 Score (Weighted): {test_f1:.2f}%\n\n")
         f.write("All Models Performance:\n")
         f.write("-"*70 + "\n")
         for name, model in models.items():
+            y_pred_model = model.predict(X_test_features)
             acc = model.score(X_test_features, y_test) * 100
-            f.write(f"{name:20s}: {acc:.2f}%\n")
+            f1 = f1_score(y_test, y_pred_model, average='weighted') * 100
+            f.write(f"{name:20s}: Acc={acc:.2f}%, F1={f1:.2f}%\n")
         f.write("\n" + "-"*70 + "\n")
         f.write("Classification Report:\n")
         f.write("-"*70 + "\n")
@@ -187,7 +197,7 @@ def main():
             for i, idx in enumerate(indices, 1):
                 f.write(f"{i:2d}. {feature_names[idx]:30s}: {importances[idx]:.6f}\n")
     
-    print(f"✓ Saved detailed report to {report_file}")
+    print(f"Saved detailed report to {report_file}")
     
     # Plot feature importance
     if hasattr(best_model, 'feature_importances_'):
@@ -206,14 +216,15 @@ def main():
         
         importance_plot = Path(models_path) / 'feature_importance.png'
         plt.savefig(importance_plot, dpi=300, bbox_inches='tight')
-        print(f"✓ Saved feature importance plot to {importance_plot}")
+        print(f"Saved feature importance plot to {importance_plot}")
         plt.close()
     
     print("\n" + "="*70)
-    print("✅ TRAINING COMPLETE!")
+    print("TRAINING COMPLETE!")
     print("="*70)
     print(f"\nBest Model: {best_model_name}")
     print(f"Test Accuracy: {test_acc:.2f}%")
+    print(f"Test F1 Score: {test_f1:.2f}%")
     print(f"\nAll results saved to: {models_path}/")
     print("\nFor semiconductor engineers:")
     print("  • See feature_importance.png for what matters")
