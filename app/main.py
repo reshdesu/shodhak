@@ -435,7 +435,7 @@ if "View Patterns" in tab_pages:
             # Analyze sample wafers
             st.subheader("Sample Wafer Analysis")
             
-            num_samples = st.slider("Number of samples to analyze", 1, 10, 3)
+            num_samples = st.number_input("Number of samples to analyze", min_value=1, max_value=10, value=3, step=1)
             
             if st.button("Analyze Random Samples"):
                 indices = np.random.choice(len(data), min(num_samples, len(data)), replace=False)
@@ -929,7 +929,7 @@ if "Test Pattern" in tab_pages:
         if model is not None and data is not None:
             st.info("Test the pattern diagnosis system on sample wafers")
             
-            wafer_idx = st.slider("Select wafer index", 0, len(data)-1, 0)
+            wafer_idx = st.number_input("Select wafer index", min_value=0, max_value=len(data)-1, value=0, step=1)
             
             if st.button("Analyze Wafer"):
                 wafer = data[wafer_idx]
