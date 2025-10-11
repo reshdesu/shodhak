@@ -15,7 +15,7 @@ preprocessing:
   random_seed: 42
   normalize: true
   remove_none_class: false  # Whether to remove "none" class  
-  max_samples: null  # Use ALL 811k samples (~77k will have valid data)
+  max_samples: 200000  # Use 200k samples (~19k valid) - balanced for 31GB RAM
 
 # Class names
 classes:
