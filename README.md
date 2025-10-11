@@ -10,8 +10,7 @@ Production-ready system for discovering and tracking evolving semiconductor wafe
 # Setup
 git clone https://github.com/reshdesu/shodhak.git
 cd shodhak
-uv venv && source .venv/bin/activate
-uv pip install -r requirements.txt
+uv sync  # Creates venv and installs all dependencies from pyproject.toml
 
 # Download dataset (or place LSWMD.pkl in data/raw/)
 ./scripts/download_dataset.sh
@@ -256,7 +255,7 @@ Complete guides in `docs/`:
 - Visualization: Matplotlib, Seaborn
 - Clustering: OPTICS (built into sklearn)
 
-Install: `uv pip install -r requirements.txt`
+Install: `uv sync`
 
 ## Development
 

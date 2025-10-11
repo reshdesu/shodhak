@@ -1,41 +1,77 @@
 #!/usr/bin/env -S uv run
 # /// script
 # requires-python = ">=3.9"
-# dependencies = []
+# dependencies = [
+#     "click>=8.1.0",
+# ]
 # ///
 """
-Shodhak CLI - Simple interface to run common tasks
+Shodhak CLI - Wafer Map Defect Pattern Analysis
 
-Usage:
-    uv run shodhak.py discover     - Discover patterns with OPTICS
-    uv run shodhak.py classify     - Train classical ML models
-    uv run shodhak.py evaluate     - Comprehensive evaluation
+Built with Click for a professional CLI experience
+Can be run with: uv run shodhak.py <command>
 """
 
-import sys
-import subprocess
-from pathlib import Path
+import click
+from cli.commands import (
+    preprocess_cmd,
+    discover_cmd,
+    classify_cmd,
+    evaluate_cmd,
+    predict_cmd,
+    deep_cmd
+)
 
-project_root = Path(__file__).parent
 
-commands = {
-    'discover': 'python src/pattern_discovery.py',
-    'classify': 'python src/train_classical.py',
-    'evaluate': 'python src/comprehensive_evaluation.py',
-    'preprocess': 'python src/preprocess.py',
-    'predict': 'python src/predict.py',
-}
+@click.group()
+@click.version_option(version='0.1.0')
+def cli():
+    """
+    Shodhak - Wafer Map Defect Pattern Analysis
+    
+    Discover and classify semiconductor wafer defect patterns.
+    """
+    pass
+
+
+@cli.command()
+@click.option('--max-samples', type=int, default=None, 
+              help='Maximum samples to process (for quick testing)')
+def preprocess(max_samples):
+    """Preprocess the WM-811K dataset"""
+    preprocess_cmd(max_samples)
+
+
+@cli.command()
+def discover():
+    """Discover patterns using OPTICS clustering (unsupervised)"""
+    discover_cmd()
+
+
+@cli.command()
+def classify():
+    """Train classical ML models (Random Forest, Gradient Boosting, etc.)"""
+    classify_cmd()
+
+
+@cli.command()
+def deep():
+    """Train deep learning CNN model"""
+    deep_cmd()
+
+
+@cli.command()
+def evaluate():
+    """Run comprehensive cross-validation evaluation"""
+    evaluate_cmd()
+
+
+@cli.command()
+def predict():
+    """Predict on sample wafer maps"""
+    predict_cmd()
+
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in commands:
-        print("Shodhak CLI")
-        print("\nAvailable commands:")
-        for cmd in commands:
-            print(f"  uv run shodhak.py {cmd}")
-        sys.exit(1)
-    
-    cmd = commands[sys.argv[1]]
-    extra_args = sys.argv[2:] if len(sys.argv) > 2 else []
-    
-    subprocess.run(cmd.split() + extra_args, cwd=project_root)
+    cli()
 
