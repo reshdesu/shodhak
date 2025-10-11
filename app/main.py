@@ -337,12 +337,12 @@ if "Edit Knowledge Base" in tab_pages:
             st.subheader(f"Pattern Samples: {selected_pattern}")
             
             # Controls for sample display
-            col_a, col_b, col_c = st.columns([1, 1, 3])
+            col_a, col_b, col_c = st.columns([0.5, 0.5, 4])
             with col_a:
                 num_samples = st.number_input(
                     "Samples", 
                     min_value=1, 
-                    max_value=50, 
+                    max_value=100, 
                     value=20, 
                     step=1,
                     key=f"num_samples_{selected_pattern}"
@@ -361,10 +361,12 @@ if "Edit Knowledge Base" in tab_pages:
                 cols_per_row = 5
             elif num_samples <= 20:
                 cols_per_row = 6
-            elif num_samples <= 30:
-                cols_per_row = 7
-            else:
+            elif num_samples <= 40:
                 cols_per_row = 8
+            elif num_samples <= 60:
+                cols_per_row = 10
+            else:
+                cols_per_row = 10
             
             # Try to load samples from labeled data first
             if DATA_PATH.exists():
