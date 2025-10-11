@@ -416,15 +416,15 @@ if "Edit Knowledge Base" in tab_pages:
             
             # Auto-calculate optimal columns based on sample count (more columns for very compact display)
             if num_samples <= 10:
-                cols_per_row = 6
+                cols_per_row = 12
             elif num_samples <= 20:
-                cols_per_row = 8
+                cols_per_row = 16
             elif num_samples <= 40:
-                cols_per_row = 10
+                cols_per_row = 20
             elif num_samples <= 60:
-                cols_per_row = 12
+                cols_per_row = 24
             else:
-                cols_per_row = 12
+                cols_per_row = 24
             
             # Try to load samples from labeled data first
             if DATA_PATH.exists():
