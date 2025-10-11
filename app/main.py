@@ -330,61 +330,97 @@ if "Edit Knowledge Base" in tab_pages:
             # Find the pattern
             pattern = next(p for p in kb['patterns'] if p['pattern_name'] == selected_pattern)
         
-        st.markdown("---")
-        
-        # Show sample wafers for this pattern
-        st.subheader(f"Pattern Samples: {selected_pattern}")
-        
-        # Try to load samples from labeled data first
-        if DATA_PATH.exists():
-            with open(DATA_PATH, 'rb') as f:
-                full_data = pickle.load(f)
+            st.markdown("---")
             
-            X_data = full_data.get('X_train', full_data.get('X_test'))
-            y_data = full_data.get('y_train', full_data.get('y_test'))
+            # Show sample wafers for this pattern
+            st.subheader(f"Pattern Samples: {selected_pattern}")
             
-            if X_data is not None and y_data is not None:
-                # Map pattern name to label
-                # Common WM-811K labels: Center, Donut, Edge-Ring, Edge-Loc, Loc, Random, Near-full, none
-                from data_loader import get_class_mapping
-                class_mapping = get_class_mapping()
+            # Controls for sample display
+            col_a, col_b, col_c = st.columns([2, 1, 1])
+            with col_a:
+                num_samples = st.slider(
+                    "Number of samples to show", 
+                    min_value=4, 
+                    max_value=20, 
+                    value=4, 
+                    step=4,
+                    key=f"num_samples_{selected_pattern}"
+                )
+            with col_b:
+                cols_per_row = st.selectbox(
+                    "Columns", 
+                    [4, 5, 6], 
+                    index=0,
+                    key=f"cols_{selected_pattern}"
+                )
+            with col_c:
+                if st.button("Refresh Samples", key=f"refresh_{selected_pattern}"):
+                    # Force new random selection
+                    st.session_state[f"sample_seed_{selected_pattern}"] = np.random.randint(0, 10000)
+            
+            # Try to load samples from labeled data first
+            if DATA_PATH.exists():
+                with open(DATA_PATH, 'rb') as f:
+                    full_data = pickle.load(f)
                 
-                # Find label ID for this pattern
-                pattern_label = None
-                for label_name, label_id in class_mapping.items():
-                    if label_name.lower() == selected_pattern.lower() or \
-                       selected_pattern.lower() in label_name.lower() or \
-                       label_name.lower() in selected_pattern.lower():
-                        pattern_label = label_id
-                        break
+                X_data = full_data.get('X_train', full_data.get('X_test'))
+                y_data = full_data.get('y_train', full_data.get('y_test'))
                 
-                if pattern_label is not None:
-                    # Find samples with this label
-                    pattern_indices = np.where(y_data == pattern_label)[0]
+                if X_data is not None and y_data is not None:
+                    # Map pattern name to label
+                    # Common WM-811K labels: Center, Donut, Edge-Ring, Edge-Loc, Loc, Random, Near-full, none
+                    from data_loader import get_class_mapping
+                    class_mapping = get_class_mapping()
                     
-                    if len(pattern_indices) > 0:
-                        # Show 4 random samples
-                        sample_indices = np.random.choice(pattern_indices, 
-                                                         min(4, len(pattern_indices)), 
-                                                         replace=False)
+                    # Find label ID for this pattern
+                    pattern_label = None
+                    for label_name, label_id in class_mapping.items():
+                        if label_name.lower() == selected_pattern.lower() or \
+                           selected_pattern.lower() in label_name.lower() or \
+                           label_name.lower() in selected_pattern.lower():
+                            pattern_label = label_id
+                            break
+                    
+                    if pattern_label is not None:
+                        # Find samples with this label
+                        pattern_indices = np.where(y_data == pattern_label)[0]
                         
-                        cols = st.columns(4)
-                        for idx, sample_idx in enumerate(sample_indices):
-                            with cols[idx]:
-                                fig = plot_wafer(X_data[sample_idx])
-                                st.pyplot(fig)
-                                st.caption(f"Sample {idx+1} (Labeled)")
-                                plt.close(fig)
-                        
-                        st.caption(f"Showing samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
+                        if len(pattern_indices) > 0:
+                            # Use seed for reproducible random selection (unless refresh clicked)
+                            seed_key = f"sample_seed_{selected_pattern}"
+                            if seed_key not in st.session_state:
+                                st.session_state[seed_key] = 42
+                            
+                            np.random.seed(st.session_state[seed_key])
+                            
+                            # Show N random samples
+                            num_to_show = min(num_samples, len(pattern_indices))
+                            sample_indices = np.random.choice(pattern_indices, 
+                                                             num_to_show, 
+                                                             replace=False)
+                            
+                            # Display in grid
+                            rows = (num_to_show + cols_per_row - 1) // cols_per_row
+                            for row in range(rows):
+                                cols = st.columns(cols_per_row)
+                                for col_idx in range(cols_per_row):
+                                    sample_idx = row * cols_per_row + col_idx
+                                    if sample_idx < num_to_show:
+                                        with cols[col_idx]:
+                                            fig = plot_wafer(X_data[sample_indices[sample_idx]])
+                                            st.pyplot(fig)
+                                            st.caption(f"Sample {sample_idx+1}")
+                                            plt.close(fig)
+                            
+                            st.caption(f"Showing {num_to_show} samples from {len(pattern_indices)} labeled '{selected_pattern}' wafers")
+                        else:
+                            st.warning(f"No samples found for pattern '{selected_pattern}'")
                     else:
-                        st.warning(f"No samples found for pattern '{selected_pattern}'")
+                        st.info(f"No labeled data available for '{selected_pattern}'. Train model to see discovered patterns.")
                 else:
-                    st.info(f"No labeled data available for '{selected_pattern}'. Train model to see discovered patterns.")
+                    st.info("Load data to see pattern samples")
             else:
-                st.info("Load data to see pattern samples")
-        else:
-            st.warning("Preprocessed data not found. Run preprocessing first.")
+                st.warning("Preprocessed data not found. Run preprocessing first.")
         
         st.markdown("---")
         
