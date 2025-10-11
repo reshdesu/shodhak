@@ -1,0 +1,45 @@
+#!/bin/bash
+
+# Pre-commit hook to prevent emoji and special unicode symbols in code and documentation
+# 
+# Installation: cp hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+
+echo "Checking for emoji and special symbols..."
+
+# Define patterns to check for
+EMOJI_PATTERN="[🎯🔍⚡🏭📊🚀✨📖📚🧪🔧📦🎓🤝📝🌟💡🎉✅❌⚠️📄📂→←↑↓✓✗☑☐★☆●○◆◇■□▲▼►◄]"
+
+# Files to check (staged files)
+FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(py|md|txt|yaml|yml|sh|json)$')
+
+if [ -z "$FILES" ]; then
+    exit 0
+fi
+
+# Check each file for emoji/symbols
+FOUND=0
+for FILE in $FILES; do
+    if [ -f "$FILE" ]; then
+        # Check for emoji and special symbols
+        if grep -qP "$EMOJI_PATTERN" "$FILE" 2>/dev/null; then
+            echo "ERROR: Found emoji or special symbols in: $FILE"
+            echo "       Please use plain text only (e.g., 'YES' instead of checkmark, '-' instead of arrow)"
+            FOUND=1
+        fi
+    fi
+done
+
+if [ $FOUND -eq 1 ]; then
+    echo ""
+    echo "Commit rejected! Please remove emoji and special symbols."
+    echo "Use plain text alternatives:"
+    echo "  Checkmark -> YES"
+    echo "  X mark -> NO"
+    echo "  Arrow -> -"
+    echo "  Emoji -> (remove)"
+    exit 1
+fi
+
+echo "No emoji or special symbols found. Proceeding with commit."
+exit 0
+
