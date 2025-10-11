@@ -228,91 +228,92 @@ tabs = st.tabs(tab_list)
 tab_pages = {name: idx for idx, name in enumerate(tab_list)}
 
 
-with tabs[tab_pages["View Patterns"]]:
-    st.header("Discovered Patterns")
-    
-    # Load model and data
-    model = load_model()
-    data = load_data(max_samples=50)
-    
-    if model is None:
-        st.warning("No trained model found yet")
-        st.info("A model needs to be trained before you can view discovered patterns.")
+if "View Patterns" in tab_pages:
+    with tabs[tab_pages["View Patterns"]]:
+        st.header("Discovered Patterns")
         
-        # Check if user can train
-        if perm_manager.can_train_model(st.session_state.username):
-            st.success("You have permission to train models!")
-            st.markdown("### Train Your First Model")
-            st.write("1. Go to the 'Train Model' page in the navigation")
-            st.write("2. Configure training settings (auto-tune recommended)")
-            st.write("3. Click 'Start Training' (takes 10-15 minutes)")
+        # Load model and data
+        model = load_model()
+        data = load_data(max_samples=50)
+        
+        if model is None:
+            st.warning("No trained model found yet")
+            st.info("A model needs to be trained before you can view discovered patterns.")
             
-            # Note about training
-            st.write("")
-            st.write("👉 Click the **'Train Model'** tab above to get started")
-        else:
-            st.error(f"You don't have permission to train models (Role: {perm_manager.get_user_role(st.session_state.username)})")
-            st.info("Please contact an administrator to:")
-            st.write("1. Train the initial model, OR")
-            st.write("2. Grant you training permissions")
-            
-            # Show CLI alternative
-            st.markdown("### Alternative: CLI Training")
-            st.code("uv run shodhak.py discover --auto-tune", language="bash")
-            st.caption("An administrator can run this command to train the model")
-        
-        st.stop()
-    elif data is None:
-        st.error("No processed data found. Run preprocessing first.")
-        st.code("uv run shodhak.py preprocess")
-    else:
-        st.success(f"Model loaded: {model.n_clusters} patterns discovered")
-        
-        # Show cluster summary
-        st.subheader("Pattern Summary")
-        for cluster_id, profile in model.cluster_profiles.items():
-            col1, col2, col3 = st.columns([1, 2, 2])
-            with col1:
-                st.metric("Pattern", cluster_id)
-            with col2:
-                st.metric("Wafers", profile['size'])
-            with col3:
-                st.metric("Percentage", f"{profile['percentage']:.1f}%")
-        
-        st.markdown("---")
-        
-        # Analyze sample wafers
-        st.subheader("Sample Wafer Analysis")
-        
-        num_samples = st.slider("Number of samples to analyze", 1, 10, 3)
-        
-        if st.button("Analyze Random Samples"):
-            indices = np.random.choice(len(data), min(num_samples, len(data)), replace=False)
-            
-            for idx in indices:
-                wafer = data[idx]
-                result = model.predict_pattern(wafer)
+            # Check if user can train
+            if perm_manager.can_train_model(st.session_state.username):
+                st.success("You have permission to train models!")
+                st.markdown("### Train Your First Model")
+                st.write("1. Go to the 'Train Model' page in the navigation")
+                st.write("2. Configure training settings (auto-tune recommended)")
+                st.write("3. Click 'Start Training' (takes 10-15 minutes)")
                 
-                with st.expander(f"Wafer #{idx} - Pattern {result['cluster_id']} (Confidence: {result['confidence']:.1%})"):
-                    col1, col2 = st.columns([1, 2])
+                # Note about training
+                st.write("")
+                st.write("👉 Click the **'Train Model'** tab above to get started")
+            else:
+                st.error(f"You don't have permission to train models (Role: {perm_manager.get_user_role(st.session_state.username)})")
+                st.info("Please contact an administrator to:")
+                st.write("1. Train the initial model, OR")
+                st.write("2. Grant you training permissions")
+                
+                # Show CLI alternative
+                st.markdown("### Alternative: CLI Training")
+                st.code("uv run shodhak.py discover --auto-tune", language="bash")
+                st.caption("An administrator can run this command to train the model")
+            
+            st.stop()
+        elif data is None:
+            st.error("No processed data found. Run preprocessing first.")
+            st.code("uv run shodhak.py preprocess")
+        else:
+            st.success(f"Model loaded: {model.n_clusters} patterns discovered")
+            
+            # Show cluster summary
+            st.subheader("Pattern Summary")
+            for cluster_id, profile in model.cluster_profiles.items():
+                col1, col2, col3 = st.columns([1, 2, 2])
+                with col1:
+                    st.metric("Pattern", cluster_id)
+                with col2:
+                    st.metric("Wafers", profile['size'])
+                with col3:
+                    st.metric("Percentage", f"{profile['percentage']:.1f}%")
+            
+            st.markdown("---")
+            
+            # Analyze sample wafers
+            st.subheader("Sample Wafer Analysis")
+            
+            num_samples = st.slider("Number of samples to analyze", 1, 10, 3)
+            
+            if st.button("Analyze Random Samples"):
+                indices = np.random.choice(len(data), min(num_samples, len(data)), replace=False)
+                
+                for idx in indices:
+                    wafer = data[idx]
+                    result = model.predict_pattern(wafer)
                     
-                    with col1:
-                        st.pyplot(plot_wafer(wafer))
-                    
-                    with col2:
-                        st.write(f"**Pattern ID:** {result['cluster_id']}")
-                        st.write(f"**Confidence:** {result['confidence']:.1%}")
-                        st.write(f"**Is Novel:** {'YES' if result['is_novel_pattern'] else 'No'}")
+                    with st.expander(f"Wafer #{idx} - Pattern {result['cluster_id']} (Confidence: {result['confidence']:.1%})"):
+                        col1, col2 = st.columns([1, 2])
                         
-                        if result['root_causes']:
-                            st.write("**Top Cause:**")
-                            if result['root_causes'].get('causes'):
-                                cause = result['root_causes']['causes'][0]
-                                st.info(f"{cause['cause']} ({cause['probability']} probability)")
+                        with col1:
+                            st.pyplot(plot_wafer(wafer))
+                        
+                        with col2:
+                            st.write(f"**Pattern ID:** {result['cluster_id']}")
+                            st.write(f"**Confidence:** {result['confidence']:.1%}")
+                            st.write(f"**Is Novel:** {'YES' if result['is_novel_pattern'] else 'No'}")
                             
-                            st.write("**Recommended Actions:**")
-                            for action in result['root_causes'].get('recommended_actions', []):
-                                st.write(f"- {action}")
+                            if result['root_causes']:
+                                st.write("**Top Cause:**")
+                                if result['root_causes'].get('causes'):
+                                    cause = result['root_causes']['causes'][0]
+                                    st.info(f"{cause['cause']} ({cause['probability']} probability)")
+                                
+                                st.write("**Recommended Actions:**")
+                                for action in result['root_causes'].get('recommended_actions', []):
+                                    st.write(f"- {action}")
 
 
 if "Edit Knowledge Base" in tab_pages:
@@ -767,68 +768,69 @@ if "Add New Pattern" in tab_pages:
                 st.balloons()
 
 
-with tabs[tab_pages["Test Pattern"]]:
-    st.header("Test Pattern Diagnosis")
-    
-    model = load_model()
-    data = load_data(max_samples=20)
-    
-    if model is not None and data is not None:
-        st.info("Test the pattern diagnosis system on sample wafers")
+if "Test Pattern" in tab_pages:
+    with tabs[tab_pages["Test Pattern"]]:
+        st.header("Test Pattern Diagnosis")
         
-        wafer_idx = st.slider("Select wafer index", 0, len(data)-1, 0)
+        model = load_model()
+        data = load_data(max_samples=20)
         
-        if st.button("Analyze Wafer"):
-            wafer = data[wafer_idx]
-            result = model.predict_pattern(wafer)
+        if model is not None and data is not None:
+            st.info("Test the pattern diagnosis system on sample wafers")
             
-            col1, col2 = st.columns([1, 2])
+            wafer_idx = st.slider("Select wafer index", 0, len(data)-1, 0)
             
-            with col1:
-                st.subheader("Wafer Map")
-                st.pyplot(plot_wafer(wafer))
-            
-            with col2:
-                st.subheader("Diagnosis Report")
+            if st.button("Analyze Wafer"):
+                wafer = data[wafer_idx]
+                result = model.predict_pattern(wafer)
                 
-                st.write(f"**Pattern:** {result['cluster_name']}")
-                st.write(f"**Pattern ID:** {result['cluster_id']}")
-                st.write(f"**Confidence:** {result['confidence']:.1%}")
-                st.write(f"**Is Novel:** {'YES - REQUIRES INVESTIGATION' if result['is_novel_pattern'] else 'No'}")
+                col1, col2 = st.columns([1, 2])
                 
-                if result['root_causes']:
-                    st.markdown("---")
-                    causes = result['root_causes']
-                    
-                    st.write(f"**Pattern Type:** {causes.get('pattern_name', 'Unknown')}")
-                    st.write(f"**Severity:** {causes.get('severity', 'Unknown')}")
-                    st.write(f"**Yield Impact:** {causes.get('typical_yield_impact', 'Unknown')}")
-                    
-                    if causes.get('confidence_note'):
-                        st.info(causes['confidence_note'])
-                    
-                    st.markdown("---")
-                    st.subheader("Possible Root Causes")
-                    
-                    for i, cause in enumerate(causes.get('causes', []), 1):
-                        with st.expander(f"{i}. {cause['cause']} - {cause['probability']} Probability"):
-                            st.write(f"**Description:** {cause['description']}")
-                            st.write("**Indicators:**")
-                            for ind in cause.get('indicators', []):
-                                st.write(f"- {ind}")
-                    
-                    st.markdown("---")
-                    st.subheader("Recommended Actions")
-                    for i, action in enumerate(causes.get('recommended_actions', []), 1):
-                        st.write(f"{i}. {action}")
+                with col1:
+                    st.subheader("Wafer Map")
+                    st.pyplot(plot_wafer(wafer))
                 
-                # Similar wafers
-                st.markdown("---")
-                st.subheader("Similar Historical Wafers")
-                for i, (idx, score) in enumerate(zip(result['similar_wafers'][:3], result['similarity_scores'][:3]), 1):
-                    st.write(f"{i}. Wafer #{idx} (Similarity: {score:.1%})")
-    else:
-        st.error("Model or data not available")
+                with col2:
+                    st.subheader("Diagnosis Report")
+                    
+                    st.write(f"**Pattern:** {result['cluster_name']}")
+                    st.write(f"**Pattern ID:** {result['cluster_id']}")
+                    st.write(f"**Confidence:** {result['confidence']:.1%}")
+                    st.write(f"**Is Novel:** {'YES - REQUIRES INVESTIGATION' if result['is_novel_pattern'] else 'No'}")
+                    
+                    if result['root_causes']:
+                        st.markdown("---")
+                        causes = result['root_causes']
+                        
+                        st.write(f"**Pattern Type:** {causes.get('pattern_name', 'Unknown')}")
+                        st.write(f"**Severity:** {causes.get('severity', 'Unknown')}")
+                        st.write(f"**Yield Impact:** {causes.get('typical_yield_impact', 'Unknown')}")
+                        
+                        if causes.get('confidence_note'):
+                            st.info(causes['confidence_note'])
+                        
+                        st.markdown("---")
+                        st.subheader("Possible Root Causes")
+                        
+                        for i, cause in enumerate(causes.get('causes', []), 1):
+                            with st.expander(f"{i}. {cause['cause']} - {cause['probability']} Probability"):
+                                st.write(f"**Description:** {cause['description']}")
+                                st.write("**Indicators:**")
+                                for ind in cause.get('indicators', []):
+                                    st.write(f"- {ind}")
+                        
+                        st.markdown("---")
+                        st.subheader("Recommended Actions")
+                        for i, action in enumerate(causes.get('recommended_actions', []), 1):
+                            st.write(f"{i}. {action}")
+                    
+                    # Similar wafers
+                    st.markdown("---")
+                    st.subheader("Similar Historical Wafers")
+                    for i, (idx, score) in enumerate(zip(result['similar_wafers'][:3], result['similarity_scores'][:3]), 1):
+                        st.write(f"{i}. Wafer #{idx} (Similarity: {score:.1%})")
+        else:
+            st.error("Model or data not available")
 
 
 if "Train Model" in tab_pages:
