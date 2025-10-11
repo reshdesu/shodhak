@@ -486,13 +486,9 @@ if "Edit Knowledge Base" in tab_pages:
                                 html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:80px;height:80px;margin:0;padding:0;display:inline-block;">')
                             
                             # Create grid HTML with horizontal rows
-                            grid_html = '<div style="line-height:0;margin:0;padding:0;width:100%;">'
-                            for i in range(0, num_to_show, cols_per_row):
-                                grid_html += '<div style="margin:0;padding:0;line-height:0;white-space:nowrap;">'
-                                for j in range(cols_per_row):
-                                    if i + j < num_to_show:
-                                        grid_html += html_images[i + j]
-                                grid_html += '</div>'
+                            grid_html = f'<div style="display:grid;grid-template-columns:repeat({cols_per_row}, 80px);gap:0px;line-height:0;margin:0;padding:0;">'
+                            for img in html_images:
+                                grid_html += img
                             grid_html += '</div>'
                             
                             st.markdown(grid_html, unsafe_allow_html=True)
