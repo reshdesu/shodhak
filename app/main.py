@@ -318,6 +318,9 @@ if "View Patterns" in tab_pages:
             st.success(f"Model loaded: {model.n_clusters} patterns discovered")
             
             # Map clusters to labeled patterns (cached)
+            full_data = pickle.load(open(DATA_PATH, 'rb'))
+            X_all = full_data.get('X_train', full_data.get('X_test'))
+            y_all = full_data.get('y_train', full_data.get('y_test'))
             cluster_mapping = map_clusters_to_labels(model, str(MODEL_PATH))
             
             # Show cluster summary with names
@@ -343,6 +346,32 @@ if "View Patterns" in tab_pages:
                             st.metric("Dataset %", f"{profile['percentage']:.1f}%")
                         
                         st.caption(f"Matched {info['matched_wafers']}/{info['total_wafers']} wafers to label '{info['name']}'")
+                        
+                        # Show sample wafers from this cluster
+                        st.markdown("**Sample Wafers:**")
+                        cluster_wafer_indices = np.where(cluster_mapping == cluster_id)[0]
+                        if len(cluster_wafer_indices) > 0:
+                            num_samples_to_show = min(5, len(cluster_wafer_indices))
+                            sample_indices = np.random.choice(cluster_wafer_indices, num_samples_to_show, replace=False)
+                            
+                            import base64
+                            from io import BytesIO
+                            from PIL import Image
+                            
+                            html_images = []
+                            for idx in sample_indices:
+                                rgb_image = wafer_to_rgb(X_all[idx])
+                                pil_img = Image.fromarray(rgb_image)
+                                buffered = BytesIO()
+                                pil_img.save(buffered, format="PNG")
+                                img_str = base64.b64encode(buffered.getvalue()).decode()
+                                html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
+                            
+                            grid_html = f'<div style="display:grid;grid-template-columns:repeat({num_samples_to_show}, 1fr);gap:0px;line-height:0;margin:0;padding:0;width:100%;max-width:500px;">'
+                            for img in html_images:
+                                grid_html += img
+                            grid_html += '</div>'
+                            st.markdown(grid_html, unsafe_allow_html=True)
             
             if unknown_patterns:
                 st.markdown("### Unknown/Noise Patterns (Need Classification)")
@@ -363,6 +392,32 @@ if "View Patterns" in tab_pages:
                             st.info("This cluster mostly contains 'none' (good wafers) - likely noise or edge cases")
                         else:
                             st.warning("Low confidence match - engineers should review and classify")
+                        
+                        # Show sample wafers from this cluster
+                        st.markdown("**Sample Wafers:**")
+                        cluster_wafer_indices = np.where(cluster_mapping == cluster_id)[0]
+                        if len(cluster_wafer_indices) > 0:
+                            num_samples_to_show = min(5, len(cluster_wafer_indices))
+                            sample_indices = np.random.choice(cluster_wafer_indices, num_samples_to_show, replace=False)
+                            
+                            import base64
+                            from io import BytesIO
+                            from PIL import Image
+                            
+                            html_images = []
+                            for idx in sample_indices:
+                                rgb_image = wafer_to_rgb(X_all[idx])
+                                pil_img = Image.fromarray(rgb_image)
+                                buffered = BytesIO()
+                                pil_img.save(buffered, format="PNG")
+                                img_str = base64.b64encode(buffered.getvalue()).decode()
+                                html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
+                            
+                            grid_html = f'<div style="display:grid;grid-template-columns:repeat({num_samples_to_show}, 1fr);gap:0px;line-height:0;margin:0;padding:0;width:100%;max-width:500px;">'
+                            for img in html_images:
+                                grid_html += img
+                            grid_html += '</div>'
+                            st.markdown(grid_html, unsafe_allow_html=True)
             
             st.markdown("---")
             
