@@ -483,7 +483,7 @@ if "Edit Knowledge Base" in tab_pages:
                                 pil_img.save(buffered, format="PNG")
                                 img_str = base64.b64encode(buffered.getvalue()).decode()
                                 
-                                html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:100%;height:auto;aspect-ratio:1;margin:0;padding:0;display:block;">')
+                                html_images.append(f'<img src="data:image/png;base64,{img_str}" style="width:100%;height:100%;object-fit:fill;margin:0;padding:0;display:block;">')
                             
                             # Create grid HTML with horizontal rows
                             grid_html = f'<div style="display:grid;grid-template-columns:repeat({cols_per_row}, 1fr);gap:0px;line-height:0;margin:0;padding:0;width:100%;">'
