@@ -773,7 +773,7 @@ with tabs[tab_pages["Test Pattern"]]:
     model = load_model()
     data = load_data(max_samples=20)
     
-    if model and data:
+    if model is not None and data is not None:
         st.info("Test the pattern diagnosis system on sample wafers")
         
         wafer_idx = st.slider("Select wafer index", 0, len(data)-1, 0)
