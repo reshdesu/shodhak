@@ -65,7 +65,8 @@ def preprocess(max_samples):
 @click.option('--max-clusters', default=5, help='Maximum expected clusters')
 @click.option('--min-samples', default=None, type=int, help='OPTICS min_samples (None=auto)')
 @click.option('--xi', default=None, type=float, help='OPTICS xi parameter (None=auto)')
-def discover(auto_tune, min_clusters, max_clusters, min_samples, xi):
+@click.option('--use-labels/--no-labels', default=False, help='Use existing labels for semi-supervised tuning')
+def discover(auto_tune, min_clusters, max_clusters, min_samples, xi, use_labels):
     """Discover patterns using OPTICS clustering (main feature)"""
     import pickle
     from pathlib import Path
@@ -82,7 +83,11 @@ def discover(auto_tune, min_clusters, max_clusters, min_samples, xi):
         data = pickle.load(f)
     
     X_train = data['X_train']
+    y_train = data.get('y_train', None) if use_labels else None
+    
     click.echo(f"Loaded {len(X_train)} wafer maps")
+    if use_labels and y_train is not None:
+        click.echo(f"Using {len(set(y_train))} known label classes for semi-supervised optimization")
     click.echo()
     
     # Discover patterns with optimization
@@ -92,6 +97,8 @@ def discover(auto_tune, min_clusters, max_clusters, min_samples, xi):
         xi=xi,
         auto_tune=auto_tune,
         expected_clusters=(min_clusters, max_clusters),
+        true_labels=y_train,
+        use_labels=use_labels,
         visualize=False
     )
     
