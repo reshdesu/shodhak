@@ -28,6 +28,7 @@ sys.path.insert(0, str(project_root / 'src'))
 from pattern_discovery import WaferPatternDiscovery, discover_patterns
 from audit_log import AuditLogger, compare_knowledge_bases
 from permissions import PermissionManager
+from visualize import plot_wafer_map
 from pattern_capture import auto_capture_new_patterns, get_pending_review_patterns
 
 
@@ -447,7 +448,8 @@ if "View Patterns" in tab_pages:
                         col1, col2 = st.columns([1, 2])
                         
                         with col1:
-                            st.pyplot(plot_wafer(wafer))
+                            fig = plot_wafer_map(wafer)
+                            st.pyplot(fig)
                         
                         with col2:
                             st.write(f"**Pattern ID:** {result['cluster_id']}")
@@ -937,7 +939,8 @@ if "Test Pattern" in tab_pages:
                 
                 with col1:
                     st.subheader("Wafer Map")
-                    st.pyplot(plot_wafer(wafer))
+                    fig = plot_wafer_map(wafer)
+                    st.pyplot(fig)
                 
                 with col2:
                     st.subheader("Diagnosis Report")
