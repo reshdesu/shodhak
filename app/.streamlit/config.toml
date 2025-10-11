@@ -1,0 +1,31 @@
+# Streamlit Configuration for Shodhak App
+
+[server]
+# Run in headless mode (no browser auto-open for production)
+headless = false
+
+# Port
+port = 8501
+
+# Enable CORS for development
+enableCORS = false
+
+# Enable XSRF protection
+enableXsrfProtection = true
+
+[browser]
+# Gather usage stats
+gatherUsageStats = false
+
+[theme]
+# Custom theme
+primaryColor = "#1f77b4"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f0f2f6"
+textColor = "#262730"
+font = "sans serif"
+
+[logger]
+# Logging level
+level = "info"
+

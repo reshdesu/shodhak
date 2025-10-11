@@ -44,12 +44,17 @@ uv sync
 
 ## Running the App
 
+**Important**: Run from the project root directory, not from inside `app/` folder.
+
 ```bash
-# Start the web app
-uv run streamlit run app.py
+# Start the web app (from project root)
+streamlit run app/main.py
+
+# Or with UV
+uv run streamlit run app/main.py
 
 # Or with different port
-uv run streamlit run app.py --server.port 8080
+streamlit run app/main.py --server.port 8080
 ```
 
 The app will open in your browser at `http://localhost:8501`
@@ -179,7 +184,8 @@ Then update `app.py` to use `engineer_sample.pkl` instead.
 - No server setup needed
 
 ```bash
-uv run streamlit run app.py
+# From project root
+streamlit run app/main.py
 ```
 
 ### Option 2: Shared Server
@@ -188,8 +194,8 @@ uv run streamlit run app.py
 - Requires server with Python
 
 ```bash
-# On server
-streamlit run app.py --server.port 80 --server.address 0.0.0.0
+# On server (from project root)
+streamlit run app/main.py --server.port 80 --server.address 0.0.0.0
 ```
 
 ### Option 3: Docker Container
@@ -204,7 +210,7 @@ COPY . .
 RUN pip install uv
 RUN uv sync
 EXPOSE 8501
-CMD ["uv", "run", "streamlit", "run", "app.py"]
+CMD ["streamlit", "run", "app/main.py"]
 ```
 
 ## Security Considerations

@@ -21,8 +21,9 @@ import sys
 import os
 from datetime import datetime
 
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent / 'src'))
+# Add src to path (go up one level to project root, then into src)
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root / 'src'))
 
 from pattern_discovery import WaferPatternDiscovery
 from audit_log import AuditLogger, compare_knowledge_bases
@@ -35,13 +36,14 @@ st.set_page_config(
     layout="wide"
 )
 
-# Paths
-KNOWLEDGE_BASE_PATH = Path("data/knowledge/pattern_causes.yaml")
-MODEL_PATH = Path("data/models/pattern_discovery/pattern_discovery_model.pkl")
-DATA_PATH = Path("data/processed/preprocessed_data.pkl")
+# Paths (relative to project root)
+project_root = Path(__file__).parent.parent
+KNOWLEDGE_BASE_PATH = project_root / "data/knowledge/pattern_causes.yaml"
+MODEL_PATH = project_root / "data/models/pattern_discovery/pattern_discovery_model.pkl"
+DATA_PATH = project_root / "data/processed/preprocessed_data.pkl"
 
 # Initialize audit logger
-audit_logger = AuditLogger()
+audit_logger = AuditLogger(str(project_root / "data/logs/audit.json"))
 
 
 def load_knowledge_base():
