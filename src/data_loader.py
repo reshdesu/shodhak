@@ -6,44 +6,10 @@ import pickle
 import numpy as np
 import pandas as pd
 from typing import Tuple, Dict, List
-import torch
-from torch.utils.data import Dataset, DataLoader
 from pathlib import Path
 
 
-class WaferMapDataset(Dataset):
-    """PyTorch Dataset for Wafer Maps"""
-    
-    def __init__(self, wafer_maps, labels, transform=None):
-        """
-        Args:
-            wafer_maps: numpy array of wafer maps [N, H, W]
-            labels: numpy array of labels [N]
-            transform: optional transform to be applied on a sample
-        """
-        self.wafer_maps = wafer_maps
-        self.labels = labels
-        self.transform = transform
-        
-    def __len__(self):
-        return len(self.wafer_maps)
-    
-    def __getitem__(self, idx):
-        wafer_map = self.wafer_maps[idx]
-        label = self.labels[idx]
-        
-        # Add channel dimension if not present
-        if len(wafer_map.shape) == 2:
-            wafer_map = np.expand_dims(wafer_map, axis=0)
-        
-        # Convert to float32
-        wafer_map = wafer_map.astype(np.float32)
-        
-        # Apply transforms if any
-        if self.transform:
-            wafer_map = self.transform(wafer_map)
-        
-        return torch.FloatTensor(wafer_map), torch.LongTensor([label])[0]
+# Removed PyTorch Dataset - not needed for OPTICS clustering
 
 
 def load_pkl_data(pkl_path: str) -> pd.DataFrame:
@@ -222,49 +188,7 @@ def get_class_names() -> List[str]:
     return class_names
 
 
-def create_data_loaders(train_dataset: WaferMapDataset,
-                       val_dataset: WaferMapDataset,
-                       test_dataset: WaferMapDataset,
-                       batch_size: int = 128,
-                       num_workers: int = 4) -> Tuple[DataLoader, DataLoader, DataLoader]:
-    """
-    Create PyTorch DataLoaders for train, validation, and test sets
-    
-    Args:
-        train_dataset: Training dataset
-        val_dataset: Validation dataset
-        test_dataset: Test dataset
-        batch_size: Batch size
-        num_workers: Number of worker processes
-        
-    Returns:
-        Tuple of (train_loader, val_loader, test_loader)
-    """
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-    
-    val_loader = DataLoader(
-        val_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-    
-    test_loader = DataLoader(
-        test_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-    
-    return train_loader, val_loader, test_loader
+# Removed PyTorch DataLoaders - not needed for OPTICS clustering
 
 
 if __name__ == "__main__":
