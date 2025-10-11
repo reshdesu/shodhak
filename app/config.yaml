@@ -1,0 +1,71 @@
+# Shodhak App Configuration
+# Role-Based Access Control
+
+# User Permissions
+# Roles: admin, engineer, viewer
+users:
+  # Admins can train models, edit patterns, and view
+  yamnik:
+    role: admin
+    permissions:
+      - train_model
+      - edit_patterns
+      - add_patterns
+      - view_patterns
+      - view_audit
+      - export_reports
+  
+  # Engineers can edit patterns but not retrain
+  john_doe:
+    role: engineer
+    permissions:
+      - edit_patterns
+      - add_patterns
+      - view_patterns
+      - view_audit
+  
+  jane_smith:
+    role: engineer
+    permissions:
+      - edit_patterns
+      - add_patterns
+      - view_patterns
+      - view_audit
+  
+  # Viewers can only see patterns
+  operator_1:
+    role: viewer
+    permissions:
+      - view_patterns
+  
+  operator_2:
+    role: viewer
+    permissions:
+      - view_patterns
+
+# Default permissions for unknown users
+default_user:
+  role: viewer
+  permissions:
+    - view_patterns
+
+# Training configuration
+training:
+  auto_tune: true
+  min_clusters: 2
+  max_clusters: 5
+  use_labels: false
+  require_approval: true  # Require admin approval before training
+  
+# Audit configuration
+audit:
+  log_file: "data/logs/audit.json"
+  require_notes: true  # Require change notes for edits
+  
+# Data paths
+paths:
+  knowledge_base: "data/knowledge/pattern_causes.yaml"
+  model: "data/models/pattern_discovery/pattern_discovery_model.pkl"
+  data: "data/processed/preprocessed_data.pkl"
+  engineer_sample: "data/processed/engineer_sample.pkl"
+

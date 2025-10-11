@@ -25,8 +25,9 @@ from datetime import datetime
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root / 'src'))
 
-from pattern_discovery import WaferPatternDiscovery
+from pattern_discovery import WaferPatternDiscovery, discover_patterns
 from audit_log import AuditLogger, compare_knowledge_bases
+from permissions import PermissionManager
 
 
 # Page config
@@ -42,8 +43,9 @@ KNOWLEDGE_BASE_PATH = project_root / "data/knowledge/pattern_causes.yaml"
 MODEL_PATH = project_root / "data/models/pattern_discovery/pattern_discovery_model.pkl"
 DATA_PATH = project_root / "data/processed/preprocessed_data.pkl"
 
-# Initialize audit logger
+# Initialize systems
 audit_logger = AuditLogger(str(project_root / "data/logs/audit.json"))
+perm_manager = PermissionManager(str(Path(__file__).parent / "config.yaml"))
 
 
 def load_knowledge_base():
@@ -116,13 +118,39 @@ with st.sidebar:
     username = st.text_input("Username", st.session_state.username, 
                              help="Your username for audit logging")
     st.session_state.username = username
+    
+    # Show user role and permissions
+    role = perm_manager.get_user_role(username)
+    st.write(f"**Role:** {role}")
+    
+    permissions = perm_manager.get_user_permissions(username)
+    with st.expander("Permissions"):
+        for perm in permissions:
+            st.write(f"- {perm.replace('_', ' ').title()}")
+    
     st.markdown("---")
 
-# Sidebar navigation
-page = st.sidebar.selectbox(
-    "Navigation",
-    ["View Patterns", "Edit Knowledge Base", "Add New Pattern", "Test Pattern", "Audit Log"]
-)
+# Sidebar navigation - filter by permissions
+available_pages = ["View Patterns"]
+
+if perm_manager.can_edit_patterns(username):
+    available_pages.append("Edit Knowledge Base")
+
+if perm_manager.can_add_patterns(username):
+    available_pages.append("Add New Pattern")
+
+if perm_manager.can_train_model(username):
+    available_pages.append("Train Model")
+
+available_pages.append("Test Pattern")
+
+if perm_manager.can_view_audit(username):
+    available_pages.append("Audit Log")
+
+if perm_manager.can_train_model(username):
+    available_pages.append("User Management")
+
+page = st.sidebar.selectbox("Navigation", available_pages)
 
 
 if page == "View Patterns":
@@ -190,6 +218,12 @@ if page == "View Patterns":
 
 elif page == "Edit Knowledge Base":
     st.header("Edit Pattern Knowledge Base")
+    
+    # Check permissions
+    if not perm_manager.can_edit_patterns(st.session_state.username):
+        st.error("You do not have permission to edit patterns")
+        st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
+        st.stop()
     
     kb = load_knowledge_base()
     
@@ -301,6 +335,12 @@ elif page == "Edit Knowledge Base":
 
 elif page == "Add New Pattern":
     st.header("Add New Pattern to Knowledge Base")
+    
+    # Check permissions
+    if not perm_manager.can_add_patterns(st.session_state.username):
+        st.error("You do not have permission to add patterns")
+        st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
+        st.stop()
     
     kb = load_knowledge_base()
     
@@ -428,8 +468,194 @@ elif page == "Test Pattern":
         st.error("Model or data not available")
 
 
+elif page == "Train Model":
+    st.header("Train Pattern Discovery Model")
+    
+    # Check permissions
+    if not perm_manager.can_train_model(st.session_state.username):
+        st.error("You do not have permission to train models")
+        st.info(f"Your role: {perm_manager.get_user_role(st.session_state.username)}")
+        st.info("Only admins can retrain models. Contact your administrator.")
+        st.stop()
+    
+    st.info("Retrain the OPTICS pattern discovery model on updated data")
+    
+    # Get training config
+    train_config = perm_manager.get_training_config()
+    
+    # Training options
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        auto_tune = st.checkbox("Auto-tune parameters", value=train_config.get('auto_tune', True))
+        min_clusters = st.number_input("Min clusters", 2, 10, train_config.get('min_clusters', 2))
+        max_clusters = st.number_input("Max clusters", 2, 10, train_config.get('max_clusters', 5))
+    
+    with col2:
+        use_labels = st.checkbox("Use existing labels (semi-supervised)", 
+                                value=train_config.get('use_labels', False))
+        if not auto_tune:
+            min_samples = st.number_input("Min samples", 10, 100, 30)
+            xi = st.number_input("Xi parameter", 0.01, 0.20, 0.05, step=0.01)
+        else:
+            min_samples = None
+            xi = None
+    
+    # Training notes
+    training_reason = st.text_area(
+        "Why are you retraining? (Required)",
+        placeholder="e.g., Added new pattern type, updated causes, new production data available..."
+    )
+    
+    # Show current model info
+    st.markdown("---")
+    st.subheader("Current Model")
+    
+    current_model = load_model()
+    if current_model:
+        st.success(f"Current model: {current_model.n_clusters} patterns discovered")
+        st.write(f"Parameters: min_samples={current_model.min_samples}, xi={current_model.xi}")
+    else:
+        st.warning("No current model found. This will be the first training.")
+    
+    # Train button
+    st.markdown("---")
+    
+    if not training_reason.strip():
+        st.warning("Please provide a reason for retraining")
+    
+    if st.button("Start Training", type="primary", disabled=not training_reason.strip()):
+        if train_config.get('require_approval', False) and not st.session_state.get('training_confirmed'):
+            st.warning("Training will analyze all wafer data and may take 10-30 minutes.")
+            if st.button("Confirm Training"):
+                st.session_state.training_confirmed = True
+                st.rerun()
+        else:
+            # Load data
+            st.write("Loading data...")
+            with open(DATA_PATH, 'rb') as f:
+                data = pickle.load(f)
+            
+            X_train = data['X_train']
+            y_train = data.get('y_train') if use_labels else None
+            
+            st.write(f"Loaded {len(X_train)} wafer maps")
+            
+            # Train model
+            progress_bar = st.progress(0)
+            status_text = st.empty()
+            
+            status_text.text("Starting pattern discovery...")
+            progress_bar.progress(10)
+            
+            with st.spinner("Training in progress... This may take several minutes"):
+                try:
+                    model, cluster_labels = discover_patterns(
+                        X_train,
+                        min_samples=min_samples,
+                        xi=xi,
+                        auto_tune=auto_tune,
+                        expected_clusters=(min_clusters, max_clusters),
+                        true_labels=y_train,
+                        use_labels=use_labels,
+                        visualize=False
+                    )
+                    
+                    progress_bar.progress(90)
+                    status_text.text("Saving model...")
+                    
+                    # Save model
+                    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+                    model.save(str(MODEL_PATH))
+                    
+                    progress_bar.progress(100)
+                    status_text.text("Training complete!")
+                    
+                    # Log training event
+                    audit_logger.log_knowledge_base_update(
+                        username=st.session_state.username,
+                        changes_summary=f"Retrained model: {training_reason}",
+                        affected_patterns=['Model Training'],
+                        notes=f"New model: {model.n_clusters} patterns, params: min_samples={model.min_samples}, xi={model.xi}"
+                    )
+                    
+                    # Show results
+                    st.success("Model training completed successfully!")
+                    
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Patterns Discovered", model.n_clusters)
+                    with col2:
+                        st.metric("Parameters", f"({model.min_samples}, {model.xi:.2f})")
+                    with col3:
+                        noise_pct = (cluster_labels == -1).sum() / len(cluster_labels) * 100
+                        st.metric("Noise", f"{noise_pct:.1f}%")
+                    
+                    st.balloons()
+                    st.session_state.training_confirmed = False
+                    
+                except Exception as e:
+                    st.error(f"Training failed: {str(e)}")
+                    import traceback
+                    with st.expander("Error Details"):
+                        st.code(traceback.format_exc())
+
+
+elif page == "User Management":
+    st.header("User Management")
+    
+    # Check permissions
+    if not perm_manager.can_train_model(st.session_state.username):
+        st.error("You do not have permission to manage users")
+        st.stop()
+    
+    st.info("Manage user roles and permissions")
+    
+    # Current users
+    st.subheader("Current Users")
+    
+    all_users = perm_manager.get_all_users()
+    
+    for user in all_users:
+        role = perm_manager.get_user_role(user)
+        perms = perm_manager.get_user_permissions(user)
+        
+        with st.expander(f"{user} ({role})"):
+            st.write("**Permissions:**")
+            for perm in perms:
+                st.write(f"- {perm.replace('_', ' ').title()}")
+    
+    st.markdown("---")
+    
+    # Add new user
+    st.subheader("Add New User")
+    
+    with st.form("add_user"):
+        new_username = st.text_input("Username")
+        new_role = st.selectbox("Role", ["admin", "engineer", "viewer"])
+        
+        st.write("**Permissions for this role:**")
+        from permissions import ROLE_TEMPLATES
+        role_perms = ROLE_TEMPLATES.get(new_role, [])
+        for perm in role_perms:
+            st.write(f"- {perm.replace('_', ' ').title()}")
+        
+        if st.form_submit_button("Add User"):
+            if new_username:
+                perm_manager.add_user(new_username, new_role, role_perms)
+                st.success(f"User '{new_username}' added with role '{new_role}'")
+                st.rerun()
+            else:
+                st.error("Username required")
+
+
 elif page == "Audit Log":
     st.header("Audit Log - Change History")
+    
+    # Check permissions
+    if not perm_manager.can_view_audit(st.session_state.username):
+        st.error("You do not have permission to view audit logs")
+        st.stop()
     
     st.info("Track all changes to the pattern knowledge base")
     

@@ -17,6 +17,10 @@ enableXsrfProtection = true
 # Gather usage stats
 gatherUsageStats = false
 
+[client]
+# Whether to show the email prompt on startup
+showErrorDetails = true
+
 [theme]
 # Custom theme
 primaryColor = "#1f77b4"
