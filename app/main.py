@@ -279,13 +279,13 @@ tab_pages = {name: idx for idx, name in enumerate(tab_list)}
 
 if "View Patterns" in tab_pages:
     with tabs[tab_pages["View Patterns"]]:
-    st.header("Discovered Patterns")
-    
-    # Load model and data
-    model = load_model()
-    data = load_data(max_samples=50)
-    
-    if model is None:
+        st.header("Discovered Patterns")
+        
+        # Load model and data
+        model = load_model()
+        data = load_data(max_samples=50)
+        
+        if model is None:
             st.warning("No trained model found yet")
             st.info("A model needs to be trained before you can view discovered patterns.")
             
@@ -312,10 +312,10 @@ if "View Patterns" in tab_pages:
                 st.caption("An administrator can run this command to train the model")
             
             st.stop()
-    elif data is None:
+        elif data is None:
         st.error("No processed data found. Run preprocessing first.")
         st.code("uv run shodhak.py preprocess")
-    else:
+        else:
         st.success(f"Model loaded: {model.n_clusters} patterns discovered")
         
         # Map clusters to labeled patterns (cached)
