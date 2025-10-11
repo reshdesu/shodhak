@@ -137,54 +137,39 @@ with st.sidebar:
     
     st.markdown("---")
 
-# Sidebar navigation - filter by permissions
-available_pages = []
+# Build tab list based on permissions
+tab_list = []
 
 # Check if model exists
 model_exists = MODEL_PATH.exists()
 
-# If no model and user can train, prioritize Train Model
-if not model_exists and perm_manager.can_train_model(username):
-    available_pages.append("Train Model")
-    available_pages.append("View Patterns")
-else:
-    available_pages.append("View Patterns")
-    if perm_manager.can_train_model(username):
-        available_pages.append("Train Model")
+# Core tabs (always visible)
+tab_list.append("View Patterns")
+tab_list.append("Test Pattern")
 
+# Management tabs (based on permissions)
 if perm_manager.can_edit_patterns(username):
-    available_pages.append("Edit Knowledge Base")
+    tab_list.append("Edit Knowledge Base")
 
 if perm_manager.can_add_patterns(username):
-    available_pages.append("Add New Pattern")
+    tab_list.append("Add New Pattern")
 
-available_pages.append("Test Pattern")
+# Admin tabs
+if perm_manager.can_train_model(username):
+    tab_list.append("Train Model")
+    tab_list.append("User Management")
 
 if perm_manager.can_view_audit(username):
-    available_pages.append("Audit Log")
+    tab_list.append("Audit Log")
 
-if perm_manager.can_train_model(username):
-    available_pages.append("User Management")
+# Create tabs
+tabs = st.tabs(tab_list)
 
-# Smart default page selection
-if 'force_page' in st.session_state and st.session_state.force_page in available_pages:
-    # User clicked a button to navigate
-    default_index = available_pages.index(st.session_state.force_page)
-    st.session_state.force_page = None
-elif not model_exists and perm_manager.can_train_model(username) and "Train Model" in available_pages:
-    # No model exists and user can train - default to Train Model
-    default_index = available_pages.index("Train Model")
-elif model_exists and "View Patterns" in available_pages:
-    # Model exists - default to View Patterns
-    default_index = available_pages.index("View Patterns")
-else:
-    # Fallback to first page
-    default_index = 0
-
-page = st.sidebar.selectbox("Navigation", available_pages, index=default_index)
+# Map tabs to content
+tab_pages = {name: idx for idx, name in enumerate(tab_list)}
 
 
-if page == "View Patterns":
+with tabs[tab_pages["View Patterns"]]:
     st.header("Discovered Patterns")
     
     # Load model and data
@@ -203,10 +188,9 @@ if page == "View Patterns":
             st.write("2. Configure training settings (auto-tune recommended)")
             st.write("3. Click 'Start Training' (takes 10-15 minutes)")
             
-            # Quick link
-            if st.button("Go to Train Model Page", type="primary"):
-                st.session_state.force_page = "Train Model"
-                st.rerun()
+            # Note about training
+            st.write("")
+            st.write("👉 Click the **'Train Model'** tab above to get started")
         else:
             st.error(f"You don't have permission to train models (Role: {perm_manager.get_user_role(st.session_state.username)})")
             st.info("Please contact an administrator to:")
@@ -272,7 +256,8 @@ if page == "View Patterns":
                                 st.write(f"- {action}")
 
 
-elif page == "Edit Knowledge Base":
+if "Edit Knowledge Base" in tab_pages:
+    with tabs[tab_pages["Edit Knowledge Base"]]:
     st.header("Edit Pattern Knowledge Base")
     
     # Check permissions
@@ -518,7 +503,8 @@ elif page == "Edit Knowledge Base":
             st.balloons()
 
 
-elif page == "Add New Pattern":
+if "Add New Pattern" in tab_pages:
+    with tabs[tab_pages["Add New Pattern"]]:
     st.header("Add New Pattern to Knowledge Base")
     
     # Check permissions
@@ -589,7 +575,7 @@ elif page == "Add New Pattern":
                 st.balloons()
 
 
-elif page == "Test Pattern":
+with tabs[tab_pages["Test Pattern"]]:
     st.header("Test Pattern Diagnosis")
     
     model = load_model()
@@ -653,7 +639,8 @@ elif page == "Test Pattern":
         st.error("Model or data not available")
 
 
-elif page == "Train Model":
+if "Train Model" in tab_pages:
+    with tabs[tab_pages["Train Model"]]:
     st.header("Train Pattern Discovery Model")
     
     # Check permissions
@@ -821,7 +808,8 @@ elif page == "Train Model":
                         st.code(traceback.format_exc())
 
 
-elif page == "User Management":
+if "User Management" in tab_pages:
+    with tabs[tab_pages["User Management"]]:
     st.header("User Management")
     
     # Check permissions
@@ -869,7 +857,8 @@ elif page == "User Management":
                 st.error("Username required")
 
 
-elif page == "Audit Log":
+if "Audit Log" in tab_pages:
+    with tabs[tab_pages["Audit Log"]]:
     st.header("Audit Log - Change History")
     
     # Check permissions
