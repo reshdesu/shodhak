@@ -133,7 +133,7 @@ class WaferPatternDiscovery:
         self.features_fitted = True
         self.stored_features = features_scaled
         self.stored_wafer_maps = wafer_maps
-        self.cluster_labels = labels  # Save cluster assignments for fast loading
+        self.cluster_labels = cluster_labels  # Save cluster assignments for fast loading
         
         # Evaluate clustering quality (only for non-noise points)
         non_noise_mask = cluster_labels != -1
@@ -525,7 +525,7 @@ class OnlinePatternLearner:
 def optimize_optics_parameters(wafer_maps: np.ndarray, 
                                min_clusters=2, 
                                max_clusters=5,
-                               sample_size=2000,
+                               sample_size=None,  # None = use all data
                                true_labels=None,
                                use_labels=False):
     """
@@ -548,7 +548,7 @@ def optimize_optics_parameters(wafer_maps: np.ndarray,
     print(f"Optimizing OPTICS for {min_clusters}-{max_clusters} expected clusters...")
     
     # Use subset for faster parameter search
-    if len(wafer_maps) > sample_size:
+    if sample_size is not None and len(wafer_maps) > sample_size:
         indices = np.random.choice(len(wafer_maps), sample_size, replace=False)
         sample_maps = wafer_maps[indices]
         sample_labels = true_labels[indices] if true_labels is not None else None
@@ -556,6 +556,7 @@ def optimize_optics_parameters(wafer_maps: np.ndarray,
     else:
         sample_maps = wafer_maps
         sample_labels = true_labels
+        print(f"Using ALL {len(wafer_maps)} wafers for parameter tuning")
     
     # Parameter grid
     min_samples_values = [20, 30, 50, 70]
