@@ -102,11 +102,12 @@ def load_data(max_samples=100):
     return None
 
 
-def plot_wafer(wafer_map):
+def plot_wafer(wafer_map, size=(2, 2)):
     """Plot a wafer map"""
-    fig, ax = plt.subplots(figsize=(4, 4))
+    fig, ax = plt.subplots(figsize=size)
     ax.imshow(wafer_map, cmap='hot', interpolation='nearest')
     ax.axis('off')
+    plt.tight_layout(pad=0)
     return fig
 
 
