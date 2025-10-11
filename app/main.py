@@ -137,16 +137,25 @@ with st.sidebar:
     st.markdown("---")
 
 # Sidebar navigation - filter by permissions
-available_pages = ["View Patterns"]
+available_pages = []
+
+# Check if model exists
+model_exists = MODEL_PATH.exists()
+
+# If no model and user can train, prioritize Train Model
+if not model_exists and perm_manager.can_train_model(username):
+    available_pages.append("Train Model")
+    available_pages.append("View Patterns")
+else:
+    available_pages.append("View Patterns")
+    if perm_manager.can_train_model(username):
+        available_pages.append("Train Model")
 
 if perm_manager.can_edit_patterns(username):
     available_pages.append("Edit Knowledge Base")
 
 if perm_manager.can_add_patterns(username):
     available_pages.append("Add New Pattern")
-
-if perm_manager.can_train_model(username):
-    available_pages.append("Train Model")
 
 available_pages.append("Test Pattern")
 
@@ -156,7 +165,14 @@ if perm_manager.can_view_audit(username):
 if perm_manager.can_train_model(username):
     available_pages.append("User Management")
 
-page = st.sidebar.selectbox("Navigation", available_pages)
+# Check for forced page navigation
+if 'force_page' in st.session_state and st.session_state.force_page in available_pages:
+    default_index = available_pages.index(st.session_state.force_page)
+    st.session_state.force_page = None
+else:
+    default_index = 0
+
+page = st.sidebar.selectbox("Navigation", available_pages, index=default_index)
 
 
 if page == "View Patterns":
@@ -167,8 +183,33 @@ if page == "View Patterns":
     data = load_data(max_samples=50)
     
     if model is None:
-        st.error("No trained model found. Run pattern discovery first.")
-        st.code("uv run shodhak.py discover --auto-tune")
+        st.warning("No trained model found yet")
+        st.info("A model needs to be trained before you can view discovered patterns.")
+        
+        # Check if user can train
+        if perm_manager.can_train_model(st.session_state.username):
+            st.success("You have permission to train models!")
+            st.markdown("### Train Your First Model")
+            st.write("1. Go to the 'Train Model' page in the navigation")
+            st.write("2. Configure training settings (auto-tune recommended)")
+            st.write("3. Click 'Start Training' (takes 10-15 minutes)")
+            
+            # Quick link
+            if st.button("Go to Train Model Page", type="primary"):
+                st.session_state.force_page = "Train Model"
+                st.rerun()
+        else:
+            st.error(f"You don't have permission to train models (Role: {perm_manager.get_user_role(st.session_state.username)})")
+            st.info("Please contact an administrator to:")
+            st.write("1. Train the initial model, OR")
+            st.write("2. Grant you training permissions")
+            
+            # Show CLI alternative
+            st.markdown("### Alternative: CLI Training")
+            st.code("uv run shodhak.py discover --auto-tune", language="bash")
+            st.caption("An administrator can run this command to train the model")
+        
+        st.stop()
     elif data is None:
         st.error("No processed data found. Run preprocessing first.")
         st.code("uv run shodhak.py preprocess")
