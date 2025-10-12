@@ -1045,15 +1045,12 @@ if "Train Model" in tab_pages:
             max_clusters = st.number_input("Max clusters", 2, 10, train_config.get('max_clusters', 5))
         
         with col2:
-            # Automatically use labels if available, show as info
+            # Always use semi-supervised mode (labels used automatically if available)
             if labels_available:
-                st.info("Existing labels detected - Semi-supervised mode enabled")
-                st.write(f"Using labels to optimize clustering for better alignment with known patterns")
-                use_labels = True
+                st.success("Semi-supervised mode: Using existing labels to optimize clustering")
+                st.write(f"Optimizing for both cluster quality AND alignment with known patterns")
             else:
-                st.warning("No labels available - Unsupervised mode")
-                st.write("Pure data-driven pattern discovery")
-                use_labels = False
+                st.info("No labels found - will use unsupervised mode")
             
             if not auto_tune:
                 min_samples = st.number_input("Min samples", 10, 100, 30)
@@ -1098,9 +1095,11 @@ if "Train Model" in tab_pages:
                     data = pickle.load(f)
                 
                 X_train = data['X_train']
-                y_train = data.get('y_train') if use_labels else None
+                y_train = data.get('y_train', None)  # Always load labels if available
                 
                 st.write(f"Loaded {len(X_train)} wafer maps")
+                if y_train is not None:
+                    st.write(f"Using semi-supervised optimization with {len(set(y_train))} label classes")
                 
                 # Train model
                 progress_bar = st.progress(0)
@@ -1118,7 +1117,7 @@ if "Train Model" in tab_pages:
                             auto_tune=auto_tune,
                             expected_clusters=(min_clusters, max_clusters),
                             true_labels=y_train,
-                            use_labels=use_labels,
+                            use_labels=True,  # Always use labels if available
                             visualize=False
                         )
                         
