@@ -43,11 +43,8 @@ uv run shodhak.py discover
 ### Discover Patterns
 
 ```bash
-# Unsupervised: Pure data-driven discovery
+# Discover patterns (automatically uses semi-supervised mode if labels exist)
 uv run shodhak.py discover --auto-tune
-
-# Semi-supervised: Use existing labels to guide optimization
-uv run shodhak.py discover --auto-tune --use-labels
 
 # Manual parameters (skip auto-tuning)
 uv run shodhak.py discover --no-auto-tune --min-samples 50 --xi 0.05
@@ -195,8 +192,8 @@ Source: [Kaggle WM-811K](https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map
 
 ## Key Features
 
-- **Unsupervised** - No labels required
-- **Automatic** - Discovers patterns without human input
+- **Semi-Supervised** - Uses labels to guide clustering (falls back to unsupervised if no labels)
+- **Automatic** - Discovers patterns without manual tuning
 - **Novel Detection** - Flags unknown defects
 - **Adaptable** - Re-cluster to track pattern evolution
 - **Fast** - Pattern discovery in minutes

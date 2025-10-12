@@ -2,7 +2,9 @@
 
 ## Overview
 
-Shodhak supports semi-supervised optimization that uses existing labels to improve clustering quality. This leverages the WM-811K dataset's labeled patterns (Center, Donut, Edge-Ring, etc.) to guide parameter selection while still discovering natural groupings.
+Shodhak uses semi-supervised optimization by default. It uses existing labels to improve clustering quality, leveraging the WM-811K dataset's labeled patterns (Center, Donut, Edge-Ring, etc.) to guide parameter selection while still discovering natural groupings.
+
+**Note**: The system automatically uses semi-supervised mode whenever labels are available. If no labels are found, it falls back to unsupervised mode.
 
 ## Why Semi-Supervised?
 
@@ -33,11 +35,13 @@ Optimizes for:
 ### CLI
 
 ```bash
-# Unsupervised (default)
+# Discover patterns (automatically uses semi-supervised mode if labels exist)
 uv run shodhak.py discover --auto-tune
 
-# Semi-supervised (use existing labels)
-uv run shodhak.py discover --auto-tune --use-labels
+# The system automatically:
+# - Loads labels if available
+# - Uses semi-supervised optimization
+# - Falls back to unsupervised if no labels found
 ```
 
 ### Python API
@@ -53,19 +57,20 @@ with open('data/processed/preprocessed_data.pkl', 'rb') as f:
 X_train = data['X_train']
 y_train = data['y_train']
 
-# Unsupervised
-model, labels = discover_patterns(
-    X_train,
-    auto_tune=True,
-    use_labels=False
-)
-
-# Semi-supervised
+# Semi-supervised (default behavior)
 model, labels = discover_patterns(
     X_train,
     auto_tune=True,
     true_labels=y_train,
-    use_labels=True
+    use_labels=True  # Always True by default
+)
+
+# Unsupervised (only if you explicitly want to ignore labels)
+model, labels = discover_patterns(
+    X_train,
+    auto_tune=True,
+    true_labels=None,
+    use_labels=False
 )
 ```
 
@@ -101,28 +106,11 @@ model, labels = discover_patterns(
 
 ## Example Output
 
-### Unsupervised Mode
+### With Labels (Default)
 ```
-Auto-tuning OPTICS parameters (unsupervised mode)...
+Auto-tuning OPTICS parameters...
 Optimizing OPTICS for 2-5 expected clusters...
-
-Testing 24 parameter combinations...
-  min_samples=20, xi=0.05 -> 4 clusters (Silhouette=0.689) OK
-  min_samples=20, xi=0.07 -> 3 clusters (Silhouette=0.712) OK
-  ...
-
-Best parameters: min_samples=30, xi=0.07
-Expected clusters: 3
-Quality score: 0.7024
-
-Discovered 3 distinct pattern groups
-```
-
-### Semi-Supervised Mode
-```
-Auto-tuning OPTICS parameters (semi-supervised mode)...
-Optimizing OPTICS for 2-5 expected clusters...
-Using 9 known label classes for semi-supervised optimization
+Using semi-supervised optimization with 9 known label classes
 
 Testing 24 parameter combinations...
   min_samples=20, xi=0.05 -> 4 clusters (Silhouette=0.689 ARI=0.654, NMI=0.702) OK
@@ -141,21 +129,18 @@ Agreement with Known Labels:
   Interpretation: Good agreement
 ```
 
-## When to Use Each Mode
+## When Semi-Supervised Mode is Used
 
-### Use Unsupervised Mode When:
-- You want to discover truly novel patterns
-- You suspect labels might be incorrect or outdated
-- Manufacturing process has changed significantly
-- You want unbiased pattern discovery
-- You're exploring new production lines
+**Always, by default** - The system automatically uses semi-supervised mode whenever labels are available. This provides:
+- Better clustering quality with label guidance
+- Alignment with known defect types
+- Validation that clusters match domain knowledge
+- Still data-driven (not forced classification)
 
-### Use Semi-Supervised Mode When:
-- You trust the existing labels are accurate
-- You want to rediscover known patterns with better parameters
-- You want to ensure discovered clusters align with domain knowledge
-- You're validating that clustering matches expectations
-- You're fine-tuning for production deployment
+**Fallback to Unsupervised** - Only when:
+- No labels are found in the data
+- You explicitly pass `use_labels=False` (not recommended)
+- Labels are corrupted or invalid
 
 ## Comparison
 

@@ -36,11 +36,8 @@ Database created at: `data/db/shodhak.db`
 ### 3. Discover Patterns (CLI)
 
 ```bash
-# Auto-tune for 2-5 clusters
+# Auto-tune for 2-5 clusters (automatically uses semi-supervised mode)
 uv run shodhak.py discover --auto-tune
-
-# Semi-supervised (use existing labels)
-uv run shodhak.py discover --auto-tune --use-labels
 
 # Compare clustering algorithms
 uv run shodhak.py compare
@@ -97,7 +94,7 @@ Configured in `app/config.yaml` and `data/db/shodhak.db`
 ### 3. Train Model
 - Retrain OPTICS model
 - Auto-tune parameters
-- Semi-supervised mode
+- Automatically uses semi-supervised mode (labels guide clustering)
 - Progress tracking
 - Available to: **Admins only**
 
@@ -169,7 +166,7 @@ export DB_PASSWORD=your_password
 1. **Login to web app** (username: yamnik, role: admin)
 2. **Train Model** page
    - Enable auto-tune
-   - Enable semi-supervised mode (use existing labels)
+   - System automatically uses semi-supervised mode with existing labels
    - Reason: "Monthly retraining with new production data"
 3. **Start Training** - Takes 10-15 minutes on full dataset
 4. **Results**: New model with updated patterns saved
@@ -252,9 +249,8 @@ shodhak/
 # Preprocessing
 uv run shodhak.py preprocess
 
-# Pattern discovery
+# Pattern discovery (automatically uses semi-supervised mode)
 uv run shodhak.py discover --auto-tune
-uv run shodhak.py discover --auto-tune --use-labels
 uv run shodhak.py discover --min-clusters 3 --max-clusters 4
 
 # Algorithm comparison
