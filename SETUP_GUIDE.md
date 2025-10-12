@@ -91,25 +91,27 @@ Configured in `app/config.yaml` and `data/db/shodhak.db`
 - Update pattern causes
 - Modify probabilities
 - Edit recommended actions
+- View sample wafers for each pattern
 - Available to: **Engineers, Admins**
 
-### 3. Add New Pattern
-- Define new defect types
-- Set causes and actions
-- Available to: **Engineers, Admins**
-
-### 4. Train Model
+### 3. Train Model
 - Retrain OPTICS model
 - Auto-tune parameters
 - Semi-supervised mode
 - Progress tracking
 - Available to: **Admins only**
 
-### 5. Test Pattern
+### 4. Test Pattern
 - Analyze sample wafers
 - See full diagnosis
 - Verify cause matching
 - Available to: **All users**
+
+### 5. User Management
+- Add/remove users
+- Assign roles
+- View permissions
+- Available to: **Admins only**
 
 ### 6. Audit Log
 - View change history
@@ -117,11 +119,6 @@ Configured in `app/config.yaml` and `data/db/shodhak.db`
 - Export reports
 - Available to: **Engineers, Admins**
 
-### 7. User Management
-- Add/remove users
-- Assign roles
-- View permissions
-- Available to: **Admins only**
 
 ---
 
@@ -155,24 +152,25 @@ export DB_PASSWORD=your_password
 
 ## Workflow Example
 
-### Engineer discovers new pattern:
+### Engineer updates pattern information:
 
 1. **Login to web app** (username: jane_smith, role: engineer)
-2. **Add New Pattern** page
-   - Pattern name: "Wavy-Edge"
-   - Severity: Medium
-   - Cause: "Thermal stress during cooling"
-   - Actions: "Check cooling rate, Inspect thermal sensors"
-   - Notes: "Discovered in Q4 2025 production data"
-3. **Save** - Logged in audit with username and timestamp
-4. **Notify admin** - Request model retraining
+2. **Edit Knowledge Base** page
+   - Select pattern: "Edge-Ring"
+   - Update cause probabilities based on recent findings
+   - Add new recommended action: "Check cooling rate"
+   - Update severity based on Q4 2025 data
+   - Notes: "Updated based on production data analysis"
+3. **Save Changes** - Logged in audit with username and timestamp
+4. **Test** - Verify updates work correctly
 
 ### Admin retrains model:
 
 1. **Login to web app** (username: yamnik, role: admin)
 2. **Train Model** page
    - Enable auto-tune
-   - Reason: "Added Wavy-Edge pattern, need to rediscover clusters"
+   - Enable semi-supervised mode (use existing labels)
+   - Reason: "Monthly retraining with new production data"
 3. **Start Training** - Takes 10-15 minutes on full dataset
 4. **Results**: New model with updated patterns saved
 5. **Logged** - Training event recorded in audit

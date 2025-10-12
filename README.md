@@ -148,27 +148,43 @@ shodhak/
 ├── config.yaml
 ├── pyproject.toml
 │
-├── docs/
-│   ├── architecture.md           # Why OPTICS approach
-│   └── pattern_discovery.md      # Complete guide
+├── app/                          # Streamlit web interface
+│   ├── main.py                   # Pattern management UI
+│   ├── config.yaml               # User roles
+│   └── database_config.yaml      # Database settings
+│
+├── docs/                         # Documentation
+│   ├── ARCHITECTURE.md
+│   ├── DATABASE.md
+│   ├── ENGINEER_APP.md
+│   ├── OPTIMIZATION.md
+│   ├── PATTERN_CAUSES.md
+│   ├── PATTERN_DISCOVERY.md
+│   └── SEMI_SUPERVISED.md
 │
 ├── scripts/
-│   └── download_dataset.sh       # Download dataset
+│   ├── download_dataset.sh
+│   └── migrate_to_database.py
 │
 ├── src/
-│   ├── data_loader.py            # Data utilities
-│   ├── preprocess.py             # Preprocessing
+│   ├── data_loader.py
+│   ├── preprocess.py
 │   ├── pattern_discovery.py      # OPTICS implementation (MAIN)
-│   └── visualize.py              # Visualization
+│   ├── features.py
+│   ├── database.py
+│   ├── permissions.py
+│   ├── audit_log.py
+│   └── visualize.py
 │
 ├── notebooks/
-│   └── eda.ipynb                 # Exploratory analysis
+│   └── eda.ipynb
 │
 └── data/ (gitignored)
     ├── raw/LSWMD.pkl
     ├── processed/
+    ├── db/shodhak.db
+    ├── knowledge/pattern_causes.yaml
     └── models/pattern_discovery/
-        └── pattern_discovery_model.pkl  # The model
 ```
 
 ## Dataset
@@ -203,8 +219,14 @@ Install: `uv sync`
 
 ## Documentation
 
-- `docs/architecture.md` - Architecture decisions
-- `docs/pattern_discovery.md` - Complete pattern discovery guide
+- `SETUP_GUIDE.md` - Complete setup and deployment guide
+- `docs/ARCHITECTURE.md` - Architecture decisions
+- `docs/PATTERN_DISCOVERY.md` - Pattern discovery guide
+- `docs/OPTIMIZATION.md` - Parameter tuning
+- `docs/SEMI_SUPERVISED.md` - Semi-supervised learning
+- `docs/PATTERN_CAUSES.md` - Root cause diagnosis system
+- `docs/ENGINEER_APP.md` - Web app usage guide
+- `docs/DATABASE.md` - Database configuration
 
 ## License
 

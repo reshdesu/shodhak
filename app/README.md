@@ -32,19 +32,27 @@ uv run streamlit run app/main.py
    - Update pattern causes and probabilities
    - Modify recommended actions
    - Adjust severity levels
+   - View sample wafers for selected pattern
    - Changes saved immediately to YAML
 
-3. **Add New Patterns**
-   - Simple form to define new defect types
-   - Set causes, actions, severity
-   - Automatically integrated into system
-
-4. **Test Diagnosis**
+3. **Test Diagnosis**
    - Test pattern recognition on samples
    - Verify cause matching works
    - See full diagnostic reports
 
-5. **Audit Log**
+4. **Train Model**
+   - Retrain OPTICS pattern discovery model
+   - Auto-tune parameters
+   - Semi-supervised mode
+   - Available to admins only
+
+5. **User Management**
+   - Add/remove users
+   - Assign roles
+   - View permissions
+   - Available to admins only
+
+6. **Audit Log**
    - Track all changes (who, what, when)
    - Filter by user, date, pattern
    - Export audit reports

@@ -15,19 +15,14 @@ The **Shodhak Pattern Management App** is a web-based interface that allows engi
 
 ### 2. Edit Knowledge Base
 - Select any pattern to edit
+- View sample wafers for the selected pattern
 - Update severity levels
 - Modify yield impact estimates
 - Edit root causes (name, probability, description, indicators)
 - Update recommended actions
 - Changes saved immediately to YAML
 
-### 3. Add New Patterns
-- Simple form to add new pattern types
-- Define causes and actions
-- Set severity and yield impact
-- Automatically added to knowledge base
-
-### 4. Test Pattern Diagnosis
+### 3. Test Pattern Diagnosis
 - Test the system on sample wafers
 - See full diagnosis reports
 - Verify cause matching works correctly
@@ -72,21 +67,15 @@ The app will open in your browser at `http://localhost:8501`
 2. **Update Knowledge Base**
    - Open "Edit Knowledge Base"
    - Select pattern (e.g., "Center")
+   - View sample wafers for that pattern
    - Update causes based on recent findings
    - Adjust action recommendations
    - Click "Save Changes"
 
-3. **Add New Defect Types**
-   - Open "Add New Pattern"
-   - Fill in pattern details
-   - Define first root cause
-   - List recommended actions
-   - Submit
-
-4. **Test Changes**
+3. **Test Changes**
    - Open "Test Pattern"
    - Analyze sample wafers
-   - Verify new causes appear correctly
+   - Verify updated causes appear correctly
 
 ### For Production
 
@@ -317,6 +306,7 @@ python scripts/create_engineer_sample.py
 
 2. **Update Workflow**
    - Make changes in app
+   - View sample wafers to verify pattern characteristics
    - Test with "Test Pattern" page
    - Verify diagnosis makes sense
    - Commit to git

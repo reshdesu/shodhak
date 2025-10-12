@@ -22,7 +22,7 @@ python scripts/migrate_to_database.py
 streamlit run app/main.py
 ```
 
-Database location: `data/shodhak.db`
+Database location: `data/db/shodhak.db`
 
 ### Production (SQL Server)
 
@@ -51,6 +51,8 @@ streamlit run app/main.py
 app/database_config.yaml
 ```
 
+Note: The SQLite database is located at `data/db/shodhak.db` (not `data/shodhak.db`).
+
 ### Structure
 
 ```yaml
@@ -59,7 +61,7 @@ active_database: sqlite  # or 'sqlserver'
 
 # SQLite settings
 sqlite:
-  database_path: "data/shodhak.db"
+  database_path: "data/db/shodhak.db"
   
 # SQL Server settings
 sqlserver:
@@ -124,7 +126,7 @@ active_database: sqlserver  # Change this line
 ### Method 2: Environment Variable
 
 ```bash
-# Temporary (current session)
+# Temporary (current session only)
 export DB_TYPE=sqlserver
 
 # Permanent (add to .bashrc or .env)
@@ -172,7 +174,7 @@ streamlit run app/main.py
 
 ```bash
 # Open SQLite CLI
-sqlite3 data/shodhak.db
+sqlite3 data/db/shodhak.db
 
 # Show tables
 .tables
@@ -386,7 +388,8 @@ environment:
 - Check file permissions
 
 **File not found:**
-- Check `data/shodhak.db` exists
+- Check `data/db/shodhak.db` exists
+- Ensure `data/db/` directory exists
 - Run migration script
 
 ### SQL Server Issues
@@ -409,8 +412,9 @@ environment:
 
 ### Development
 - Use SQLite
-- Commit `shodhak.db` to git (if small)
-- Or add to `.gitignore` and share migrations
+- Database in `data/db/` directory
+- Add to `.gitignore` if contains sensitive data
+- Or commit if small and no sensitive info
 
 ### Staging
 - Use SQL Server
@@ -427,9 +431,10 @@ environment:
 ## Security
 
 ### SQLite
-- File permissions: `chmod 600 data/shodhak.db`
-- Directory permissions: `chmod 700 data/`
+- File permissions: `chmod 600 data/db/shodhak.db`
+- Directory permissions: `chmod 700 data/db/`
 - Keep in secure location
+- Backup regularly
 
 ### SQL Server
 - Use strong passwords
@@ -445,11 +450,11 @@ environment:
 
 ```bash
 # Database size
-ls -lh data/shodhak.db
+ls -lh data/db/shodhak.db
 
 # Table counts
-sqlite3 data/shodhak.db "SELECT COUNT(*) FROM users;"
-sqlite3 data/shodhak.db "SELECT COUNT(*) FROM patterns;"
+sqlite3 data/db/shodhak.db "SELECT COUNT(*) FROM users;"
+sqlite3 data/db/shodhak.db "SELECT COUNT(*) FROM patterns;"
 ```
 
 ### SQL Server
@@ -471,10 +476,10 @@ SELECT * FROM sys.dm_exec_sessions WHERE is_user_process = 1;
 
 ```bash
 # Backup
-cp data/shodhak.db data/backups/shodhak_$(date +%Y%m%d).db
+cp data/db/shodhak.db data/backups/shodhak_$(date +%Y%m%d).db
 
 # Restore
-cp data/backups/shodhak_20251011.db data/shodhak.db
+cp data/backups/shodhak_20251011.db data/db/shodhak.db
 ```
 
 ### SQL Server
