@@ -207,7 +207,7 @@ See `docs/architecture.md` for detailed reasoning.
 
 ## Requirements
 
-- Python 3.9+
+- Python 3.11.5+
 - Scikit-learn (includes OPTICS)
 - NumPy, Pandas, Matplotlib
 - UV package manager
